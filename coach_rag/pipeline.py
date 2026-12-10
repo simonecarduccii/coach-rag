@@ -30,14 +30,27 @@ class CoachRAG:
     today: date
 
     @classmethod
-    def build(cls, docs: list[Document], embedder: Embedder, reranker: Reranker | None,
-              generator: Generator, cache_dir: str | Path | None = "index",
-              today: date | None = None) -> "CoachRAG":
-        return cls(Retriever(docs, embedder, cache_dir), reranker, generator,
-                   today or latest_date(docs))
+    def build(
+        cls,
+        docs: list[Document],
+        embedder: Embedder,
+        reranker: Reranker | None,
+        generator: Generator,
+        cache_dir: str | Path | None = "index",
+        today: date | None = None,
+    ) -> CoachRAG:
+        return cls(
+            Retriever(docs, embedder, cache_dir), reranker, generator, today or latest_date(docs)
+        )
 
-    def retrieve(self, question: str, k: int = 5, method: str = "hybrid",
-                 use_filters: bool = True, candidates: int = 20) -> tuple[ParsedQuery, list[Hit]]:
+    def retrieve(
+        self,
+        question: str,
+        k: int = 5,
+        method: str = "hybrid",
+        use_filters: bool = True,
+        candidates: int = 20,
+    ) -> tuple[ParsedQuery, list[Hit]]:
         """First-stage retrieval (+ optional re-ranking) of the top-``k`` documents."""
         parsed = parse_query(question, self.today)
         filters = parsed.filters if use_filters else None

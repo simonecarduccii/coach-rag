@@ -30,12 +30,15 @@ def test_undated_docs_and_wellness_metadata(docs):
     assert well.metadata["sleep_h"] == 7.0 and "HRV" in well.text
 
 
-@pytest.mark.parametrize("name,desc,km,expected", [
-    ("Track 6x800m", "", 10, "intervals"),
-    ("Morning Run", "", 24, "long"),
-    ("Easy run", "windy along the river", 10, "easy"),  # "along" must not mean "long"
-    ("Morning Run", "recovery shakeout", 5, "recovery"),
-])
+@pytest.mark.parametrize(
+    "name,desc,km,expected",
+    [
+        ("Track 6x800m", "", 10, "intervals"),
+        ("Morning Run", "", 24, "long"),
+        ("Easy run", "windy along the river", 10, "easy"),  # "along" must not mean "long"
+        ("Morning Run", "recovery shakeout", 5, "recovery"),
+    ],
+)
 def test_classify_workout(name, desc, km, expected):
     assert classify_workout(name, desc, km) == expected
 
@@ -59,7 +62,8 @@ def test_synthetic_dataset_is_deterministic(tmp_path):
     from pathlib import Path
 
     spec = importlib.util.spec_from_file_location(
-        "gen", Path(__file__).resolve().parent.parent / "data" / "generate.py")
+        "gen", Path(__file__).resolve().parent.parent / "data" / "generate.py"
+    )
     gen = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gen)
     gen.generate(tmp_path / "a")
