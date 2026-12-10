@@ -1,0 +1,1674 @@
+[
+ {
+  "id": "i100000",
+  "start_date_local": "2026-08-05T07:09:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "legs a bit heavy",
+  "distance": 11480,
+  "moving_time": 3905,
+  "average_speed": 2.94,
+  "pace": "5:40",
+  "average_heartrate": 140,
+  "max_heartrate": 161,
+  "icu_training_load": 53,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g4",
+   "name": "Aero Daily 2"
+  }
+ },
+ {
+  "id": "i100001",
+  "start_date_local": "2026-08-06T07:36:00",
+  "type": "Run",
+  "name": "Tempo 2x15min",
+  "description": "struggled on the last rep",
+  "distance": 11170,
+  "moving_time": 3287,
+  "average_speed": 3.398,
+  "pace": "4:54",
+  "average_heartrate": 165,
+  "max_heartrate": 184,
+  "icu_training_load": 71,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100002",
+  "start_date_local": "2026-08-07T19:40:00",
+  "type": "Run",
+  "name": "Recovery jog",
+  "description": "legs a bit heavy",
+  "distance": 5420,
+  "moving_time": 1945,
+  "average_speed": 2.785,
+  "pace": "5:59",
+  "average_heartrate": 133,
+  "max_heartrate": 150,
+  "icu_training_load": 21,
+  "icu_intensity": 62.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100003",
+  "start_date_local": "2026-08-08T09:13:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "chatty pace with a friend",
+  "distance": 11290,
+  "moving_time": 3851,
+  "average_speed": 2.932,
+  "pace": "5:41",
+  "average_heartrate": 142,
+  "max_heartrate": 158,
+  "icu_training_load": 52,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g4",
+   "name": "Aero Daily 2"
+  }
+ },
+ {
+  "id": "i100004",
+  "start_date_local": "2026-08-09T08:55:00",
+  "type": "Run",
+  "name": "Long run",
+  "description": "felt relaxed",
+  "distance": 17720,
+  "moving_time": 5935,
+  "average_speed": 2.986,
+  "pace": "5:35",
+  "average_heartrate": 145,
+  "max_heartrate": 157,
+  "icu_training_load": 95,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g4",
+   "name": "Aero Daily 2"
+  }
+ },
+ {
+  "id": "i100005",
+  "start_date_local": "2026-08-11T19:48:00",
+  "type": "Run",
+  "name": "Track 6x800m",
+  "description": "struggled on the last rep",
+  "distance": 10910,
+  "moving_time": 3304,
+  "average_speed": 3.301,
+  "pace": "5:03",
+  "average_heartrate": 156,
+  "max_heartrate": 172,
+  "icu_training_load": 74,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100006",
+  "start_date_local": "2026-08-12T07:56:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "kept it conversational",
+  "distance": 11670,
+  "moving_time": 3927,
+  "average_speed": 2.972,
+  "pace": "5:37",
+  "average_heartrate": 143,
+  "max_heartrate": 163,
+  "icu_training_load": 53,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g4",
+   "name": "Aero Daily 2"
+  }
+ },
+ {
+  "id": "i100007",
+  "start_date_local": "2026-08-13T19:27:00",
+  "type": "Run",
+  "name": "Tempo 3x10min",
+  "description": "struggled on the last rep",
+  "distance": 11900,
+  "moving_time": 3485,
+  "average_speed": 3.414,
+  "pace": "4:53",
+  "average_heartrate": 160,
+  "max_heartrate": 181,
+  "icu_training_load": 75,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100008",
+  "start_date_local": "2026-08-14T06:14:00",
+  "type": "Run",
+  "name": "Recovery jog",
+  "description": "felt relaxed",
+  "distance": 5040,
+  "moving_time": 1831,
+  "average_speed": 2.752,
+  "pace": "6:03",
+  "average_heartrate": 131,
+  "max_heartrate": 152,
+  "icu_training_load": 20,
+  "icu_intensity": 62.0,
+  "gear": {
+   "id": "g4",
+   "name": "Aero Daily 2"
+  }
+ },
+ {
+  "id": "i100009",
+  "start_date_local": "2026-08-15T09:22:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "windy along the river",
+  "distance": 11140,
+  "moving_time": 3795,
+  "average_speed": 2.935,
+  "pace": "5:41",
+  "average_heartrate": 140,
+  "max_heartrate": 155,
+  "icu_training_load": 52,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g4",
+   "name": "Aero Daily 2"
+  }
+ },
+ {
+  "id": "i100010",
+  "start_date_local": "2026-08-16T08:28:00",
+  "type": "Run",
+  "name": "Long run",
+  "description": "kept it conversational",
+  "distance": 18870,
+  "moving_time": 5990,
+  "average_speed": 3.15,
+  "pace": "5:17",
+  "average_heartrate": 145,
+  "max_heartrate": 166,
+  "icu_training_load": 96,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g4",
+   "name": "Aero Daily 2"
+  }
+ },
+ {
+  "id": "i100011",
+  "start_date_local": "2026-08-18T18:09:00",
+  "type": "Run",
+  "name": "Intervals 5x1km",
+  "description": "struggled on the last rep",
+  "distance": 10390,
+  "moving_time": 3122,
+  "average_speed": 3.327,
+  "pace": "5:01",
+  "average_heartrate": 160,
+  "max_heartrate": 174,
+  "icu_training_load": 70,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100012",
+  "start_date_local": "2026-08-19T07:25:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "felt relaxed",
+  "distance": 11840,
+  "moving_time": 3855,
+  "average_speed": 3.071,
+  "pace": "5:26",
+  "average_heartrate": 140,
+  "max_heartrate": 161,
+  "icu_training_load": 52,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100013",
+  "start_date_local": "2026-08-20T07:29:00",
+  "type": "Run",
+  "name": "Threshold tempo 25min",
+  "description": "hit all splits",
+  "distance": 10950,
+  "moving_time": 3184,
+  "average_speed": 3.439,
+  "pace": "4:51",
+  "average_heartrate": 163,
+  "max_heartrate": 185,
+  "icu_training_load": 68,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100014",
+  "start_date_local": "2026-08-21T07:39:00",
+  "type": "Run",
+  "name": "Recovery jog",
+  "description": "kept it conversational",
+  "distance": 5490,
+  "moving_time": 1972,
+  "average_speed": 2.783,
+  "pace": "5:59",
+  "average_heartrate": 130,
+  "max_heartrate": 147,
+  "icu_training_load": 21,
+  "icu_intensity": 62.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100015",
+  "start_date_local": "2026-08-22T08:43:00",
+  "type": "Run",
+  "name": "Trail easy",
+  "description": "chatty pace with a friend",
+  "distance": 11090,
+  "moving_time": 4482,
+  "average_speed": 2.474,
+  "pace": "6:44",
+  "average_heartrate": 147,
+  "max_heartrate": 167,
+  "icu_training_load": 68,
+  "icu_intensity": 74.0,
+  "gear": {
+   "id": "g3",
+   "name": "Trailmark GTX"
+  }
+ },
+ {
+  "id": "i100016",
+  "start_date_local": "2026-08-23T08:07:00",
+  "type": "Run",
+  "name": "Long run",
+  "description": "felt relaxed",
+  "distance": 20560,
+  "moving_time": 6528,
+  "average_speed": 3.149,
+  "pace": "5:18",
+  "average_heartrate": 148,
+  "max_heartrate": 169,
+  "icu_training_load": 105,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100017",
+  "start_date_local": "2026-08-25T07:51:00",
+  "type": "Run",
+  "name": "Intervals 5x1km",
+  "description": "struggled on the last rep",
+  "distance": 10500,
+  "moving_time": 3177,
+  "average_speed": 3.304,
+  "pace": "5:03",
+  "average_heartrate": 156,
+  "max_heartrate": 176,
+  "icu_training_load": 71,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100018",
+  "start_date_local": "2026-08-26T18:22:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "nice and easy",
+  "distance": 8430,
+  "moving_time": 2874,
+  "average_speed": 2.932,
+  "pace": "5:41",
+  "average_heartrate": 147,
+  "max_heartrate": 166,
+  "icu_training_load": 39,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g4",
+   "name": "Aero Daily 2"
+  }
+ },
+ {
+  "id": "i100019",
+  "start_date_local": "2026-08-27T06:56:00",
+  "type": "Run",
+  "name": "Threshold tempo 25min",
+  "description": "hit all splits",
+  "distance": 13920,
+  "moving_time": 4059,
+  "average_speed": 3.429,
+  "pace": "4:52",
+  "average_heartrate": 166,
+  "max_heartrate": 178,
+  "icu_training_load": 87,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100020",
+  "start_date_local": "2026-08-28T19:43:00",
+  "type": "Run",
+  "name": "Recovery jog",
+  "description": "chatty pace with a friend",
+  "distance": 5510,
+  "moving_time": 2014,
+  "average_speed": 2.735,
+  "pace": "6:06",
+  "average_heartrate": 126,
+  "max_heartrate": 147,
+  "icu_training_load": 22,
+  "icu_intensity": 62.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100021",
+  "start_date_local": "2026-08-29T08:12:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "windy along the river",
+  "distance": 10030,
+  "moving_time": 3379,
+  "average_speed": 2.968,
+  "pace": "5:37",
+  "average_heartrate": 141,
+  "max_heartrate": 159,
+  "icu_training_load": 46,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100022",
+  "start_date_local": "2026-08-30T09:50:00",
+  "type": "Run",
+  "name": "Long run with MP finish",
+  "description": "kept it conversational",
+  "distance": 20610,
+  "moving_time": 6603,
+  "average_speed": 3.121,
+  "pace": "5:20",
+  "average_heartrate": 148,
+  "max_heartrate": 166,
+  "icu_training_load": 106,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100023",
+  "start_date_local": "2026-09-01T06:57:00",
+  "type": "Run",
+  "name": "Hill repeats 8x90s",
+  "description": "felt strong",
+  "distance": 10390,
+  "moving_time": 3081,
+  "average_speed": 3.372,
+  "pace": "4:57",
+  "average_heartrate": 156,
+  "max_heartrate": 175,
+  "icu_training_load": 69,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100024",
+  "start_date_local": "2026-09-02T18:39:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "kept it conversational",
+  "distance": 10120,
+  "moving_time": 3383,
+  "average_speed": 2.991,
+  "pace": "5:34",
+  "average_heartrate": 141,
+  "max_heartrate": 160,
+  "icu_training_load": 46,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100025",
+  "start_date_local": "2026-09-03T18:04:00",
+  "type": "Run",
+  "name": "Threshold tempo 25min",
+  "description": "smooth and controlled",
+  "distance": 13110,
+  "moving_time": 3808,
+  "average_speed": 3.442,
+  "pace": "4:50",
+  "average_heartrate": 160,
+  "max_heartrate": 173,
+  "icu_training_load": 82,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100026",
+  "start_date_local": "2026-09-04T19:44:00",
+  "type": "Run",
+  "name": "Recovery jog",
+  "description": "felt relaxed",
+  "distance": 5830,
+  "moving_time": 2087,
+  "average_speed": 2.792,
+  "pace": "5:58",
+  "average_heartrate": 129,
+  "max_heartrate": 150,
+  "icu_training_load": 22,
+  "icu_intensity": 62.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100027",
+  "start_date_local": "2026-09-05T08:17:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "windy along the river",
+  "distance": 10180,
+  "moving_time": 3412,
+  "average_speed": 2.983,
+  "pace": "5:35",
+  "average_heartrate": 140,
+  "max_heartrate": 156,
+  "icu_training_load": 46,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100028",
+  "start_date_local": "2026-09-06T09:08:00",
+  "type": "Run",
+  "name": "Long run",
+  "description": "kept it conversational",
+  "distance": 21380,
+  "moving_time": 6988,
+  "average_speed": 3.06,
+  "pace": "5:27",
+  "average_heartrate": 145,
+  "max_heartrate": 160,
+  "icu_training_load": 112,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100029",
+  "start_date_local": "2026-09-08T19:09:00",
+  "type": "Run",
+  "name": "Hill repeats 8x90s",
+  "description": "struggled on the last rep",
+  "distance": 9060,
+  "moving_time": 2653,
+  "average_speed": 3.415,
+  "pace": "4:53",
+  "average_heartrate": 161,
+  "max_heartrate": 172,
+  "icu_training_load": 60,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100030",
+  "start_date_local": "2026-09-09T06:59:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "nice and easy",
+  "distance": 11280,
+  "moving_time": 3857,
+  "average_speed": 2.924,
+  "pace": "5:42",
+  "average_heartrate": 139,
+  "max_heartrate": 156,
+  "icu_training_load": 52,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100031",
+  "start_date_local": "2026-09-10T06:22:00",
+  "type": "Run",
+  "name": "Tempo 2x15min",
+  "description": "hot, faded at the end",
+  "distance": 12400,
+  "moving_time": 3549,
+  "average_speed": 3.493,
+  "pace": "4:46",
+  "average_heartrate": 166,
+  "max_heartrate": 181,
+  "icu_training_load": 76,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100032",
+  "start_date_local": "2026-09-12T08:17:00",
+  "type": "Run",
+  "name": "Trail easy",
+  "description": "windy along the river",
+  "distance": 12920,
+  "moving_time": 5048,
+  "average_speed": 2.559,
+  "pace": "6:31",
+  "average_heartrate": 149,
+  "max_heartrate": 161,
+  "icu_training_load": 77,
+  "icu_intensity": 74.0,
+  "gear": {
+   "id": "g3",
+   "name": "Trailmark GTX"
+  }
+ },
+ {
+  "id": "i100033",
+  "start_date_local": "2026-09-13T08:33:00",
+  "type": "Run",
+  "name": "Long run",
+  "description": "legs a bit heavy",
+  "distance": 22760,
+  "moving_time": 7448,
+  "average_speed": 3.056,
+  "pace": "5:27",
+  "average_heartrate": 146,
+  "max_heartrate": 157,
+  "icu_training_load": 119,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100034",
+  "start_date_local": "2026-09-15T07:20:00",
+  "type": "Run",
+  "name": "Intervals 5x1km",
+  "description": "felt strong",
+  "distance": 9910,
+  "moving_time": 2905,
+  "average_speed": 3.411,
+  "pace": "4:53",
+  "average_heartrate": 156,
+  "max_heartrate": 175,
+  "icu_training_load": 65,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100035",
+  "start_date_local": "2026-09-16T07:00:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "chatty pace with a friend",
+  "distance": 11330,
+  "moving_time": 3717,
+  "average_speed": 3.048,
+  "pace": "5:28",
+  "average_heartrate": 142,
+  "max_heartrate": 158,
+  "icu_training_load": 51,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100036",
+  "start_date_local": "2026-09-17T07:55:00",
+  "type": "Run",
+  "name": "Threshold tempo 25min",
+  "description": "breathing under control",
+  "distance": 11910,
+  "moving_time": 3428,
+  "average_speed": 3.474,
+  "pace": "4:48",
+  "average_heartrate": 166,
+  "max_heartrate": 177,
+  "icu_training_load": 74,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100037",
+  "start_date_local": "2026-09-18T19:24:00",
+  "type": "Run",
+  "name": "Recovery jog",
+  "description": "windy along the river",
+  "distance": 5830,
+  "moving_time": 2121,
+  "average_speed": 2.748,
+  "pace": "6:04",
+  "average_heartrate": 131,
+  "max_heartrate": 152,
+  "icu_training_load": 23,
+  "icu_intensity": 62.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100038",
+  "start_date_local": "2026-09-19T08:10:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "felt relaxed",
+  "distance": 9060,
+  "moving_time": 2933,
+  "average_speed": 3.088,
+  "pace": "5:24",
+  "average_heartrate": 140,
+  "max_heartrate": 155,
+  "icu_training_load": 40,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100039",
+  "start_date_local": "2026-09-20T08:27:00",
+  "type": "Run",
+  "name": "Long run",
+  "description": "felt relaxed",
+  "distance": 23380,
+  "moving_time": 7590,
+  "average_speed": 3.08,
+  "pace": "5:25",
+  "average_heartrate": 150,
+  "max_heartrate": 167,
+  "icu_training_load": 122,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100040",
+  "start_date_local": "2026-09-22T07:43:00",
+  "type": "Run",
+  "name": "Track 6x800m",
+  "description": "hot, faded at the end",
+  "distance": 10470,
+  "moving_time": 3104,
+  "average_speed": 3.372,
+  "pace": "4:57",
+  "average_heartrate": 154,
+  "max_heartrate": 171,
+  "icu_training_load": 70,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100041",
+  "start_date_local": "2026-09-23T06:30:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "nice and easy",
+  "distance": 11990,
+  "moving_time": 3961,
+  "average_speed": 3.026,
+  "pace": "5:30",
+  "average_heartrate": 146,
+  "max_heartrate": 161,
+  "icu_training_load": 54,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100042",
+  "start_date_local": "2026-09-24T18:55:00",
+  "type": "Run",
+  "name": "Tempo 3x10min",
+  "description": "hot, faded at the end",
+  "distance": 11260,
+  "moving_time": 3232,
+  "average_speed": 3.483,
+  "pace": "4:47",
+  "average_heartrate": 166,
+  "max_heartrate": 186,
+  "icu_training_load": 70,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100043",
+  "start_date_local": "2026-09-25T18:07:00",
+  "type": "Run",
+  "name": "Recovery jog",
+  "description": "felt relaxed",
+  "distance": 5260,
+  "moving_time": 1890,
+  "average_speed": 2.783,
+  "pace": "5:59",
+  "average_heartrate": 133,
+  "max_heartrate": 155,
+  "icu_training_load": 20,
+  "icu_intensity": 62.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100044",
+  "start_date_local": "2026-09-26T09:32:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "chatty pace with a friend",
+  "distance": 8470,
+  "moving_time": 2865,
+  "average_speed": 2.956,
+  "pace": "5:38",
+  "average_heartrate": 143,
+  "max_heartrate": 156,
+  "icu_training_load": 39,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100045",
+  "start_date_local": "2026-09-27T09:52:00",
+  "type": "Run",
+  "name": "Long run with MP finish",
+  "description": "felt relaxed",
+  "distance": 23150,
+  "moving_time": 7600,
+  "average_speed": 3.046,
+  "pace": "5:28",
+  "average_heartrate": 147,
+  "max_heartrate": 161,
+  "icu_training_load": 122,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100046",
+  "start_date_local": "2026-09-29T07:31:00",
+  "type": "Run",
+  "name": "Track 6x800m",
+  "description": "felt strong",
+  "distance": 9950,
+  "moving_time": 2986,
+  "average_speed": 3.332,
+  "pace": "5:00",
+  "average_heartrate": 157,
+  "max_heartrate": 169,
+  "icu_training_load": 67,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100047",
+  "start_date_local": "2026-09-30T07:21:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "warm and humid",
+  "distance": 11880,
+  "moving_time": 3834,
+  "average_speed": 3.099,
+  "pace": "5:23",
+  "average_heartrate": 146,
+  "max_heartrate": 164,
+  "icu_training_load": 52,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100048",
+  "start_date_local": "2026-10-03T08:39:00",
+  "type": "Run",
+  "name": "Trail easy",
+  "description": "kept it conversational",
+  "distance": 12260,
+  "moving_time": 5047,
+  "average_speed": 2.429,
+  "pace": "6:52",
+  "average_heartrate": 142,
+  "max_heartrate": 156,
+  "icu_training_load": 77,
+  "icu_intensity": 74.0,
+  "gear": {
+   "id": "g3",
+   "name": "Trailmark GTX"
+  }
+ },
+ {
+  "id": "i100049",
+  "start_date_local": "2026-10-04T09:37:00",
+  "type": "Run",
+  "name": "Long run",
+  "description": "nice and easy",
+  "distance": 23980,
+  "moving_time": 7748,
+  "average_speed": 3.095,
+  "pace": "5:23",
+  "average_heartrate": 145,
+  "max_heartrate": 162,
+  "icu_training_load": 124,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100050",
+  "start_date_local": "2026-10-06T07:49:00",
+  "type": "Run",
+  "name": "Hill repeats 8x90s",
+  "description": "struggled on the last rep",
+  "distance": 10820,
+  "moving_time": 3218,
+  "average_speed": 3.362,
+  "pace": "4:57",
+  "average_heartrate": 161,
+  "max_heartrate": 178,
+  "icu_training_load": 72,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100051",
+  "start_date_local": "2026-10-07T19:23:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "chatty pace with a friend",
+  "distance": 10590,
+  "moving_time": 3462,
+  "average_speed": 3.059,
+  "pace": "5:27",
+  "average_heartrate": 142,
+  "max_heartrate": 154,
+  "icu_training_load": 47,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100052",
+  "start_date_local": "2026-10-08T07:47:00",
+  "type": "Run",
+  "name": "Tempo 2x15min",
+  "description": "hit all splits",
+  "distance": 11030,
+  "moving_time": 3209,
+  "average_speed": 3.437,
+  "pace": "4:51",
+  "average_heartrate": 162,
+  "max_heartrate": 182,
+  "icu_training_load": 69,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100053",
+  "start_date_local": "2026-10-10T09:58:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "warm and humid",
+  "distance": 9490,
+  "moving_time": 3172,
+  "average_speed": 2.992,
+  "pace": "5:34",
+  "average_heartrate": 143,
+  "max_heartrate": 155,
+  "icu_training_load": 43,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100054",
+  "start_date_local": "2026-10-11T09:23:00",
+  "type": "Run",
+  "name": "Long run",
+  "description": "chatty pace with a friend",
+  "distance": 24390,
+  "moving_time": 8038,
+  "average_speed": 3.034,
+  "pace": "5:30",
+  "average_heartrate": 145,
+  "max_heartrate": 166,
+  "icu_training_load": 129,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100055",
+  "start_date_local": "2026-10-17T08:11:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "nice and easy",
+  "distance": 9430,
+  "moving_time": 3169,
+  "average_speed": 2.976,
+  "pace": "5:36",
+  "average_heartrate": 144,
+  "max_heartrate": 155,
+  "icu_training_load": 43,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100056",
+  "start_date_local": "2026-10-18T09:29:00",
+  "type": "Run",
+  "name": "Long run",
+  "description": "chatty pace with a friend",
+  "distance": 25090,
+  "moving_time": 8207,
+  "average_speed": 3.057,
+  "pace": "5:27",
+  "average_heartrate": 151,
+  "max_heartrate": 173,
+  "icu_training_load": 132,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100057",
+  "start_date_local": "2026-10-20T19:46:00",
+  "type": "Run",
+  "name": "Intervals 5x1km",
+  "description": "struggled on the last rep",
+  "distance": 9860,
+  "moving_time": 2929,
+  "average_speed": 3.365,
+  "pace": "4:57",
+  "average_heartrate": 155,
+  "max_heartrate": 170,
+  "icu_training_load": 66,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100058",
+  "start_date_local": "2026-10-21T06:05:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "windy along the river",
+  "distance": 10750,
+  "moving_time": 3540,
+  "average_speed": 3.037,
+  "pace": "5:29",
+  "average_heartrate": 139,
+  "max_heartrate": 150,
+  "icu_training_load": 48,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100059",
+  "start_date_local": "2026-10-22T07:38:00",
+  "type": "Run",
+  "name": "Threshold tempo 25min",
+  "description": "hit all splits",
+  "distance": 11690,
+  "moving_time": 3398,
+  "average_speed": 3.44,
+  "pace": "4:51",
+  "average_heartrate": 158,
+  "max_heartrate": 173,
+  "icu_training_load": 73,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100060",
+  "start_date_local": "2026-10-24T09:58:00",
+  "type": "Run",
+  "name": "Trail easy",
+  "description": "nice and easy",
+  "distance": 11070,
+  "moving_time": 4286,
+  "average_speed": 2.583,
+  "pace": "6:27",
+  "average_heartrate": 147,
+  "max_heartrate": 161,
+  "icu_training_load": 65,
+  "icu_intensity": 74.0,
+  "gear": {
+   "id": "g3",
+   "name": "Trailmark GTX"
+  }
+ },
+ {
+  "id": "i100061",
+  "start_date_local": "2026-10-25T09:49:00",
+  "type": "Run",
+  "name": "Long run with MP finish",
+  "description": "warm and humid",
+  "distance": 26710,
+  "moving_time": 8394,
+  "average_speed": 3.182,
+  "pace": "5:14",
+  "average_heartrate": 146,
+  "max_heartrate": 164,
+  "icu_training_load": 135,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100062",
+  "start_date_local": "2026-10-27T07:13:00",
+  "type": "Run",
+  "name": "Intervals 5x1km",
+  "description": "struggled on the last rep",
+  "distance": 9790,
+  "moving_time": 2879,
+  "average_speed": 3.4,
+  "pace": "4:54",
+  "average_heartrate": 154,
+  "max_heartrate": 173,
+  "icu_training_load": 65,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100063",
+  "start_date_local": "2026-10-28T18:01:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "windy along the river",
+  "distance": 9420,
+  "moving_time": 3083,
+  "average_speed": 3.055,
+  "pace": "5:27",
+  "average_heartrate": 145,
+  "max_heartrate": 166,
+  "icu_training_load": 42,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100064",
+  "start_date_local": "2026-10-29T06:15:00",
+  "type": "Run",
+  "name": "Threshold tempo 25min",
+  "description": "breathing under control",
+  "distance": 12760,
+  "moving_time": 3630,
+  "average_speed": 3.514,
+  "pace": "4:45",
+  "average_heartrate": 161,
+  "max_heartrate": 179,
+  "icu_training_load": 78,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100065",
+  "start_date_local": "2026-10-31T09:29:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "kept it conversational",
+  "distance": 11040,
+  "moving_time": 3670,
+  "average_speed": 3.008,
+  "pace": "5:32",
+  "average_heartrate": 140,
+  "max_heartrate": 157,
+  "icu_training_load": 50,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100066",
+  "start_date_local": "2026-11-01T08:22:00",
+  "type": "Run",
+  "name": "Long run",
+  "description": "warm and humid",
+  "distance": 27540,
+  "moving_time": 8906,
+  "average_speed": 3.092,
+  "pace": "5:23",
+  "average_heartrate": 150,
+  "max_heartrate": 161,
+  "icu_training_load": 143,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100067",
+  "start_date_local": "2026-11-03T07:45:00",
+  "type": "Run",
+  "name": "Hill repeats 8x90s",
+  "description": "felt strong",
+  "distance": 9300,
+  "moving_time": 2666,
+  "average_speed": 3.488,
+  "pace": "4:47",
+  "average_heartrate": 155,
+  "max_heartrate": 171,
+  "icu_training_load": 60,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100068",
+  "start_date_local": "2026-11-04T07:04:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "nice and easy",
+  "distance": 9350,
+  "moving_time": 3093,
+  "average_speed": 3.023,
+  "pace": "5:31",
+  "average_heartrate": 146,
+  "max_heartrate": 157,
+  "icu_training_load": 42,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100069",
+  "start_date_local": "2026-11-05T07:38:00",
+  "type": "Run",
+  "name": "Tempo 3x10min",
+  "description": "smooth and controlled",
+  "distance": 11240,
+  "moving_time": 3224,
+  "average_speed": 3.485,
+  "pace": "4:47",
+  "average_heartrate": 163,
+  "max_heartrate": 185,
+  "icu_training_load": 69,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100070",
+  "start_date_local": "2026-11-07T08:32:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "kept it conversational",
+  "distance": 8550,
+  "moving_time": 2739,
+  "average_speed": 3.121,
+  "pace": "5:20",
+  "average_heartrate": 146,
+  "max_heartrate": 163,
+  "icu_training_load": 37,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100071",
+  "start_date_local": "2026-11-08T08:26:00",
+  "type": "Run",
+  "name": "Long run",
+  "description": "nice and easy",
+  "distance": 28650,
+  "moving_time": 9410,
+  "average_speed": 3.044,
+  "pace": "5:28",
+  "average_heartrate": 150,
+  "max_heartrate": 168,
+  "icu_training_load": 151,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100072",
+  "start_date_local": "2026-11-10T07:03:00",
+  "type": "Run",
+  "name": "Hill repeats 8x90s",
+  "description": "smooth and controlled",
+  "distance": 9320,
+  "moving_time": 2684,
+  "average_speed": 3.472,
+  "pace": "4:48",
+  "average_heartrate": 159,
+  "max_heartrate": 175,
+  "icu_training_load": 60,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100073",
+  "start_date_local": "2026-11-11T18:56:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "nice and easy",
+  "distance": 11320,
+  "moving_time": 3625,
+  "average_speed": 3.123,
+  "pace": "5:20",
+  "average_heartrate": 147,
+  "max_heartrate": 168,
+  "icu_training_load": 49,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100074",
+  "start_date_local": "2026-11-12T18:44:00",
+  "type": "Run",
+  "name": "Threshold tempo 25min",
+  "description": "struggled on the last rep",
+  "distance": 13170,
+  "moving_time": 3702,
+  "average_speed": 3.557,
+  "pace": "4:41",
+  "average_heartrate": 160,
+  "max_heartrate": 179,
+  "icu_training_load": 80,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100075",
+  "start_date_local": "2026-11-13T19:29:00",
+  "type": "Run",
+  "name": "Recovery jog",
+  "description": "felt relaxed",
+  "distance": 5480,
+  "moving_time": 1955,
+  "average_speed": 2.802,
+  "pace": "5:57",
+  "average_heartrate": 128,
+  "max_heartrate": 139,
+  "icu_training_load": 21,
+  "icu_intensity": 62.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100076",
+  "start_date_local": "2026-11-14T09:04:00",
+  "type": "Run",
+  "name": "Trail easy",
+  "description": "warm and humid",
+  "distance": 11670,
+  "moving_time": 4744,
+  "average_speed": 2.46,
+  "pace": "6:47",
+  "average_heartrate": 141,
+  "max_heartrate": 157,
+  "icu_training_load": 72,
+  "icu_intensity": 74.0,
+  "gear": {
+   "id": "g3",
+   "name": "Trailmark GTX"
+  }
+ },
+ {
+  "id": "i100077",
+  "start_date_local": "2026-11-15T08:49:00",
+  "type": "Run",
+  "name": "Long run",
+  "description": "warm and humid",
+  "distance": 28340,
+  "moving_time": 8923,
+  "average_speed": 3.176,
+  "pace": "5:15",
+  "average_heartrate": 149,
+  "max_heartrate": 168,
+  "icu_training_load": 143,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100078",
+  "start_date_local": "2026-11-17T18:16:00",
+  "type": "Run",
+  "name": "Track 6x800m",
+  "description": "felt strong",
+  "distance": 9620,
+  "moving_time": 2790,
+  "average_speed": 3.447,
+  "pace": "4:50",
+  "average_heartrate": 161,
+  "max_heartrate": 180,
+  "icu_training_load": 63,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100079",
+  "start_date_local": "2026-11-18T18:44:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "windy along the river",
+  "distance": 11580,
+  "moving_time": 3771,
+  "average_speed": 3.071,
+  "pace": "5:26",
+  "average_heartrate": 148,
+  "max_heartrate": 162,
+  "icu_training_load": 51,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100080",
+  "start_date_local": "2026-11-19T18:10:00",
+  "type": "Run",
+  "name": "Tempo 3x10min",
+  "description": "smooth and controlled",
+  "distance": 12640,
+  "moving_time": 3567,
+  "average_speed": 3.543,
+  "pace": "4:42",
+  "average_heartrate": 163,
+  "max_heartrate": 178,
+  "icu_training_load": 77,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100081",
+  "start_date_local": "2026-11-21T08:38:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "legs a bit heavy",
+  "distance": 8940,
+  "moving_time": 2957,
+  "average_speed": 3.023,
+  "pace": "5:31",
+  "average_heartrate": 142,
+  "max_heartrate": 160,
+  "icu_training_load": 40,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100082",
+  "start_date_local": "2026-11-22T08:16:00",
+  "type": "Run",
+  "name": "Long run with MP finish",
+  "description": "kept it conversational",
+  "distance": 30470,
+  "moving_time": 9740,
+  "average_speed": 3.128,
+  "pace": "5:20",
+  "average_heartrate": 147,
+  "max_heartrate": 160,
+  "icu_training_load": 156,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100083",
+  "start_date_local": "2026-11-24T07:50:00",
+  "type": "Run",
+  "name": "Hill repeats 8x90s",
+  "description": "hit all splits",
+  "distance": 9600,
+  "moving_time": 2750,
+  "average_speed": 3.49,
+  "pace": "4:47",
+  "average_heartrate": 160,
+  "max_heartrate": 176,
+  "icu_training_load": 62,
+  "icu_intensity": 90.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100084",
+  "start_date_local": "2026-11-25T18:33:00",
+  "type": "Run",
+  "name": "Easy run",
+  "description": "windy along the river",
+  "distance": 10450,
+  "moving_time": 3335,
+  "average_speed": 3.133,
+  "pace": "5:19",
+  "average_heartrate": 141,
+  "max_heartrate": 160,
+  "icu_training_load": 45,
+  "icu_intensity": 70.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100085",
+  "start_date_local": "2026-11-26T06:53:00",
+  "type": "Run",
+  "name": "Threshold tempo 25min",
+  "description": "felt strong",
+  "distance": 10730,
+  "moving_time": 3092,
+  "average_speed": 3.469,
+  "pace": "4:48",
+  "average_heartrate": 161,
+  "max_heartrate": 178,
+  "icu_training_load": 67,
+  "icu_intensity": 88.0,
+  "gear": {
+   "id": "g2",
+   "name": "Velox Racer"
+  }
+ },
+ {
+  "id": "i100086",
+  "start_date_local": "2026-11-27T06:32:00",
+  "type": "Run",
+  "name": "Recovery jog",
+  "description": "chatty pace with a friend",
+  "distance": 5550,
+  "moving_time": 2022,
+  "average_speed": 2.744,
+  "pace": "6:04",
+  "average_heartrate": 131,
+  "max_heartrate": 143,
+  "icu_training_load": 22,
+  "icu_intensity": 62.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ },
+ {
+  "id": "i100087",
+  "start_date_local": "2026-11-29T09:19:00",
+  "type": "Run",
+  "name": "Long run",
+  "description": "windy along the river",
+  "distance": 30380,
+  "moving_time": 9979,
+  "average_speed": 3.044,
+  "pace": "5:28",
+  "average_heartrate": 148,
+  "max_heartrate": 159,
+  "icu_training_load": 160,
+  "icu_intensity": 76.0,
+  "gear": {
+   "id": "g1",
+   "name": "Cloudline Trainer"
+  }
+ }
+]

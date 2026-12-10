@@ -1,0 +1,121 @@
+[
+ {
+  "id": "n01",
+  "date": "2026-08-09",
+  "author": "coach",
+  "text": "Base phase: keep easy runs truly easy, heart rate under 148 bpm.",
+  "tags": [
+   "easy",
+   "hr"
+  ]
+ },
+ {
+  "id": "n02",
+  "date": "2026-08-23",
+  "author": "coach",
+  "text": "Long run pace looks good; do not chase pace on hot days, run by effort.",
+  "tags": [
+   "long",
+   "pace"
+  ]
+ },
+ {
+  "id": "n03",
+  "date": "2026-09-06",
+  "author": "coach",
+  "text": "Calf niggle reported after the track session. Skip strides this week and foam roll the calf daily.",
+  "tags": [
+   "calf",
+   "injury"
+  ]
+ },
+ {
+  "id": "n04",
+  "date": "2026-09-13",
+  "author": "coach",
+  "text": "Calf feels better. Return to tempo work gradually, no hills until next week.",
+  "tags": [
+   "calf",
+   "injury",
+   "tempo"
+  ]
+ },
+ {
+  "id": "n05",
+  "date": "2026-09-20",
+  "author": "coach",
+  "text": "Tempo pace is improving: aim for 4:45 /km on the 3x10min reps.",
+  "tags": [
+   "tempo",
+   "pace"
+  ]
+ },
+ {
+  "id": "n06",
+  "date": "2026-10-04",
+  "author": "coach",
+  "text": "Long runs: slow the first half to 5:30 /km and finish the last 5 km at marathon pace.",
+  "tags": [
+   "long",
+   "pace"
+  ]
+ },
+ {
+  "id": "n07",
+  "date": "2026-10-11",
+  "author": "coach",
+  "text": "Head cold: full rest until symptoms are gone, then two easy days before any intensity.",
+  "tags": [
+   "illness",
+   "fatigue"
+  ]
+ },
+ {
+  "id": "n08",
+  "date": "2026-10-19",
+  "author": "coach",
+  "text": "Back from illness. HRV is still below baseline; replace Tuesday intervals with easy running.",
+  "tags": [
+   "illness",
+   "hrv",
+   "fatigue"
+  ]
+ },
+ {
+  "id": "n09",
+  "date": "2026-11-01",
+  "author": "coach",
+  "text": "November block: two quality sessions per week plus the long run. Watch the ramp rate, keep it under 6.",
+  "tags": [
+   "ramp",
+   "load"
+  ]
+ },
+ {
+  "id": "n10",
+  "date": "2026-11-15",
+  "author": "coach",
+  "text": "Velox Racer is for quality days only, keep easy mileage on the Cloudline Trainer.",
+  "tags": [
+   "shoes"
+  ]
+ },
+ {
+  "id": "n11",
+  "date": "2026-11-22",
+  "author": "coach",
+  "text": "Sleep has been short on weekdays; aim for 7.5 hours before tempo days.",
+  "tags": [
+   "sleep"
+  ]
+ },
+ {
+  "id": "n12",
+  "date": "2026-11-29",
+  "author": "coach",
+  "text": "Taper for the half starts in early January: volume down 30 percent, keep some intensity.",
+  "tags": [
+   "taper"
+  ]
+ }
+]

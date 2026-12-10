@@ -1,0 +1,38 @@
+[
+ {
+  "id": "g1",
+  "name": "Cloudline Trainer",
+  "type": "Shoes",
+  "distance": 788850,
+  "purchased": "2026-06-20",
+  "retired": null,
+  "notes": "daily trainer for easy, recovery and long runs"
+ },
+ {
+  "id": "g2",
+  "name": "Velox Racer",
+  "type": "Shoes",
+  "distance": 389770,
+  "purchased": "2026-07-15",
+  "retired": null,
+  "notes": "carbon-plated shoe for tempo and interval sessions"
+ },
+ {
+  "id": "g3",
+  "name": "Trailmark GTX",
+  "type": "Shoes",
+  "distance": 149010,
+  "purchased": "2026-05-02",
+  "retired": null,
+  "notes": "trail shoe for off-road Saturday runs"
+ },
+ {
+  "id": "g4",
+  "name": "Aero Daily 2",
+  "type": "Shoes",
+  "distance": 705640,
+  "purchased": "2025-09-01",
+  "retired": "2026-09-01",
+  "notes": "old daily trainer, rotated out in September"
+ }
+]

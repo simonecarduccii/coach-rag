@@ -1,0 +1,29 @@
+[
+ {
+  "id": "race-a",
+  "name": "Spring City Marathon",
+  "category": "RACE_A",
+  "start_date_local": "2027-04-11",
+  "distance": 42195,
+  "target_time": "3:05:00",
+  "description": "A race: marathon goal, target 3:05 (about 4:23 /km)."
+ },
+ {
+  "id": "race-b",
+  "name": "Winter Half Marathon",
+  "category": "RACE_B",
+  "start_date_local": "2027-01-24",
+  "distance": 21097,
+  "target_time": "1:27:30",
+  "description": "B race: half marathon as a fitness check on the way to the spring marathon."
+ },
+ {
+  "id": "goal-vol",
+  "name": "Weekly volume",
+  "category": "GOAL",
+  "start_date_local": null,
+  "distance": null,
+  "target_time": null,
+  "description": "Build to 75-80 km per week by January without injury."
+ }
+]

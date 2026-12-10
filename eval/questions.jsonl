@@ -1,0 +1,34 @@
+{"id": "q01", "question": "Am I ready for a tempo run tomorrow?", "category": "readiness", "relevant": ["wellness:2026-11-28", "wellness:2026-11-29", "wellness:2026-11-30", "workout:i100087"]}
+{"id": "q02", "question": "How did my long runs trend this month?", "category": "trend", "relevant": ["workout:i100066", "workout:i100071", "workout:i100077", "workout:i100082", "workout:i100087"]}
+{"id": "q03", "question": "Which shoes have the most km?", "category": "shoes", "relevant": ["shoe:g1"]}
+{"id": "q04", "question": "How was my sleep last week?", "category": "wellness", "relevant": ["wellness:2026-11-24", "wellness:2026-11-25", "wellness:2026-11-26", "wellness:2026-11-27", "wellness:2026-11-28", "wellness:2026-11-29", "wellness:2026-11-30"]}
+{"id": "q05", "question": "What is my HRV trend over the last 7 days?", "category": "wellness", "relevant": ["wellness:2026-11-24", "wellness:2026-11-25", "wellness:2026-11-26", "wellness:2026-11-27", "wellness:2026-11-28", "wellness:2026-11-29", "wellness:2026-11-30"]}
+{"id": "q06", "question": "What was my fastest tempo run in October?", "category": "trend", "relevant": ["workout:i100052", "workout:i100059", "workout:i100064"]}
+{"id": "q07", "question": "When is my goal marathon and what is the target time?", "category": "goals", "relevant": ["goal:race-a"]}
+{"id": "q08", "question": "What did the coach say about my calf?", "category": "notes", "relevant": ["note:n03", "note:n04"]}
+{"id": "q09", "question": "How many interval sessions did I do in September?", "category": "count", "relevant": ["workout:i100023", "workout:i100029", "workout:i100034", "workout:i100040", "workout:i100046"]}
+{"id": "q10", "question": "Was my heart rate too high on easy runs this month?", "category": "trend", "relevant": ["workout:i100068", "workout:i100070", "workout:i100073", "workout:i100079", "workout:i100081", "workout:i100084"]}
+{"id": "q11", "question": "What did I weigh on 2026-11-15?", "category": "lookup", "relevant": ["wellness:2026-11-15"]}
+{"id": "q12", "question": "What was my VO2max at the end of October?", "category": "wellness", "relevant": ["wellness:2026-10-28", "wellness:2026-10-29", "wellness:2026-10-30", "wellness:2026-10-31"]}
+{"id": "q13", "question": "Which shoes should I retire soon because of high mileage?", "category": "shoes", "relevant": ["shoe:g1", "shoe:g4"]}
+{"id": "q14", "question": "How did my long run on 2026-11-29 go?", "category": "lookup", "relevant": ["workout:i100087"]}
+{"id": "q15", "question": "What was my ramp rate last week? Am I increasing load too fast?", "category": "wellness", "relevant": ["wellness:2026-11-24", "wellness:2026-11-25", "wellness:2026-11-26", "wellness:2026-11-27", "wellness:2026-11-28", "wellness:2026-11-29", "wellness:2026-11-30"]}
+{"id": "q16", "question": "What half marathon am I racing in winter?", "category": "goals", "relevant": ["goal:race-b"]}
+{"id": "q17", "question": "Show my track interval sessions from last month", "category": "trend", "relevant": ["workout:i100050", "workout:i100057", "workout:i100062"]}
+{"id": "q18", "question": "How did I sleep the night before my tempo run on 2026-10-29?", "category": "lookup", "relevant": ["wellness:2026-10-28", "wellness:2026-10-29", "workout:i100064"]}
+{"id": "q19", "question": "What did the coach note about the taper?", "category": "notes", "relevant": ["note:n12"]}
+{"id": "q20", "question": "Was my resting heart rate elevated recently?", "category": "wellness", "relevant": ["wellness:2026-11-24", "wellness:2026-11-25", "wellness:2026-11-26", "wellness:2026-11-27", "wellness:2026-11-28", "wellness:2026-11-29", "wellness:2026-11-30"]}
+{"id": "q21", "question": "What recovery runs did I do this month?", "category": "trend", "relevant": ["workout:i100075", "workout:i100086"]}
+{"id": "q22", "question": "What was my longest run in September?", "category": "trend", "relevant": ["workout:i100028", "workout:i100033", "workout:i100039", "workout:i100045"]}
+{"id": "q23", "question": "Any coach notes about illness or fatigue?", "category": "notes", "relevant": ["note:n07", "note:n08"]}
+{"id": "q24", "question": "How much training load did I do in the last 7 days?", "category": "count", "relevant": ["workout:i100083", "workout:i100084", "workout:i100085", "workout:i100086", "workout:i100087"]}
+{"id": "q25", "question": "What weekly volume am I building towards?", "category": "goals", "relevant": ["goal:goal-vol"]}
+{"id": "q26", "question": "What was my average heart rate on the tempo run on 2026-11-26?", "category": "lookup", "relevant": ["workout:i100085"]}
+{"id": "q27", "question": "How was my HRV on 2026-10-11?", "category": "lookup", "relevant": ["wellness:2026-10-11"]}
+{"id": "q28", "question": "Which shoe do I use for trail runs?", "category": "shoes", "relevant": ["shoe:g3"]}
+{"id": "q29", "question": "How were my interval sessions in November?", "category": "trend", "relevant": ["workout:i100067", "workout:i100072", "workout:i100078", "workout:i100083"]}
+{"id": "q30", "question": "Did the coach recommend a pace for my long runs?", "category": "notes", "relevant": ["note:n02", "note:n06"]}
+{"id": "q31", "question": "What advice did the coach give about sleep?", "category": "notes", "relevant": ["note:n11"]}
+{"id": "q32", "question": "How did my tempo runs go in September?", "category": "trend", "relevant": ["workout:i100025", "workout:i100031", "workout:i100036", "workout:i100042"]}
+{"id": "q33", "question": "Was I sick in October? How did my HRV look?", "category": "wellness", "relevant": ["wellness:2026-10-11", "wellness:2026-10-12", "wellness:2026-10-13", "wellness:2026-10-14", "wellness:2026-10-15", "wellness:2026-10-16", "wellness:2026-10-17", "note:n07", "note:n08"]}
+{"id": "q34", "question": "Which shoes do I wear for tempo sessions?", "category": "shoes", "relevant": ["shoe:g2", "note:n10"]}
