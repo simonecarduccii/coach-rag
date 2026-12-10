@@ -29,21 +29,59 @@ def test_pipeline_ask_returns_cited_answer(rag):
 
 
 def test_cli_ask_offline(data_dir, tmp_path, capsys):
-    code = cli.main(["ask", "Which shoes have the most km?", "--data", str(data_dir),
-                     "--embedder", "hash", "--reranker", "heuristic", "--generator", "extractive",
-                     "--index-dir", str(tmp_path / "idx"), "--today", "2026-11-30"])
+    code = cli.main(
+        [
+            "ask",
+            "Which shoes have the most km?",
+            "--data",
+            str(data_dir),
+            "--embedder",
+            "hash",
+            "--reranker",
+            "heuristic",
+            "--generator",
+            "extractive",
+            "--index-dir",
+            str(tmp_path / "idx"),
+            "--today",
+            "2026-11-30",
+        ]
+    )
     out = capsys.readouterr().out
     assert code == 0 and "Sources:" in out and "[shoe:g1]" in out
 
 
 def test_cli_missing_data_dir(tmp_path, capsys):
-    code = cli.main(["ask", "hi", "--data", str(tmp_path / "nope"), "--embedder", "hash",
-                     "--reranker", "none", "--generator", "extractive"])
+    code = cli.main(
+        [
+            "ask",
+            "hi",
+            "--data",
+            str(tmp_path / "nope"),
+            "--embedder",
+            "hash",
+            "--reranker",
+            "none",
+            "--generator",
+            "extractive",
+        ]
+    )
     assert code == 2 and "not found" in capsys.readouterr().err
 
 
 def test_cli_demo_on_synthetic(tmp_path, capsys):
-    code = cli.main(["demo", "--embedder", "hash", "--reranker", "heuristic",
-                     "--generator", "extractive", "--index-dir", str(tmp_path)])
+    code = cli.main(
+        [
+            "demo",
+            "--embedder",
+            "hash",
+            "--reranker",
+            "heuristic",
+            "--generator",
+            "extractive",
+            "--index-dir",
+            str(tmp_path),
+        ]
+    )
     out = capsys.readouterr().out
     assert code == 0 and out.count("Q: ") == len(cli.DEMO_QUESTIONS)

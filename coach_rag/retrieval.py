@@ -6,10 +6,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+import numpy.typing as npt
 
 from coach_rag.bm25 import BM25Index
 from coach_rag.documents import Document
-from coach_rag.embeddings import Embedder
+from coach_rag.embeddings import Embedder, Matrix
 from coach_rag.query import QueryFilters
 from coach_rag.vector_store import VectorIndex
 
@@ -36,26 +37,34 @@ def rrf_fuse(rankings: list[list[str]], k: int = 60) -> list[tuple[str, float]]:
 class Retriever:
     """Holds both indexes over the same document list."""
 
-    def __init__(self, docs: list[Document], embedder: Embedder,
-                 cache_dir: str | Path | None = None) -> None:
+    def __init__(
+        self, docs: list[Document], embedder: Embedder, cache_dir: str | Path | None = None
+    ) -> None:
         self.docs = docs
         self.by_id = {d.id: d for d in docs}
         self.bm25 = BM25Index([d.text for d in docs])
         self.vectors = VectorIndex.build(docs, embedder, cache_dir)
 
-    def _mask(self, filters: QueryFilters | None) -> np.ndarray:
+    def _mask(self, filters: QueryFilters | None) -> npt.NDArray[np.bool_]:
         if filters is None or filters.is_empty():
             return np.ones(len(self.docs), dtype=bool)
         return np.array([filters.matches(d) for d in self.docs], dtype=bool)
 
-    def _rank(self, scores: np.ndarray, mask: np.ndarray, k: int,
-              require_positive: bool = False) -> list[Hit]:
+    def _rank(
+        self, scores: Matrix, mask: npt.NDArray[np.bool_], k: int, require_positive: bool = False
+    ) -> list[Hit]:
         idx = np.flatnonzero(mask & (scores > 0) if require_positive else mask)
         order = idx[np.lexsort((idx, -scores[idx]))][:k]  # score desc, then stable by position
         return [Hit(self.docs[i], float(scores[i])) for i in order]
 
-    def search(self, query: str, method: str = "hybrid", k: int = 10,
-               filters: QueryFilters | None = None, pool: int = 50) -> list[Hit]:
+    def search(
+        self,
+        query: str,
+        method: str = "hybrid",
+        k: int = 10,
+        filters: QueryFilters | None = None,
+        pool: int = 50,
+    ) -> list[Hit]:
         """Top-``k`` documents for ``query`` using ``bm25``, ``vector`` or ``hybrid``."""
         if method not in METHODS:
             raise ValueError(f"unknown method {method!r}, expected one of {METHODS}")

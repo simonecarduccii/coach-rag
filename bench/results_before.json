@@ -1,0 +1,139 @@
+{
+  "tests": {
+    "passed": 32,
+    "failed": 0
+  },
+  "coach_rag": {
+    "questions": 34,
+    "best_configuration": "hash-512 + heuristic rerank",
+    "recall_at_5": 0.882,
+    "mrr": 0.931,
+    "ndcg_at_10": 0.912,
+    "latency_mean_ms": 0.6,
+    "rows": [
+      {
+        "embedder": "hash-512",
+        "config": "BM25",
+        "index_build_s": 0.03812875004950911,
+        "recall@5": 0.8493230625583567,
+        "mrr": 0.8308823529411765,
+        "ndcg@5": 0.8327636286571076,
+        "ndcg@10": 0.843918940317953,
+        "latency_ms_mean": 0.22434313466553302,
+        "latency_ms_p95": 0.49712497275322676
+      },
+      {
+        "embedder": "hash-512",
+        "config": "Vector",
+        "index_build_s": 0.03812875004950911,
+        "recall@5": 0.8357843137254902,
+        "mrr": 0.9007352941176471,
+        "ndcg@5": 0.850879204347731,
+        "ndcg@10": 0.885379969020075,
+        "latency_ms_mean": 0.12578669702634215,
+        "latency_ms_p95": 0.14587491750717163
+      },
+      {
+        "embedder": "hash-512",
+        "config": "Hybrid (RRF)",
+        "index_build_s": 0.03812875004950911,
+        "recall@5": 0.8549253034547152,
+        "mrr": 0.8946078431372549,
+        "ndcg@5": 0.8739044485421317,
+        "ndcg@10": 0.89167754468085,
+        "latency_ms_mean": 0.2320550916278187,
+        "latency_ms_p95": 0.29329198878258467
+      },
+      {
+        "embedder": "hash-512",
+        "config": "Hybrid, no metadata filters",
+        "index_build_s": 0.03812875004950911,
+        "recall@5": 0.5256535947712418,
+        "mrr": 0.5269957983193277,
+        "ndcg@5": 0.4917522596291505,
+        "ndcg@10": 0.5297047173792028,
+        "latency_ms_mean": 0.24940082050092957,
+        "latency_ms_p95": 0.32054109033197165
+      },
+      {
+        "embedder": "hash-512",
+        "config": "Hybrid + heuristic re-rank",
+        "index_build_s": 0.03812875004950911,
+        "recall@5": 0.8822362278244631,
+        "mrr": 0.9313725490196079,
+        "ndcg@5": 0.9132539328160443,
+        "ndcg@10": 0.9124483954263465,
+        "latency_ms_mean": 0.6091825780458748,
+        "latency_ms_p95": 0.8853749604895711
+      },
+      {
+        "embedder": "ollama-nomic-embed-text",
+        "config": "BM25",
+        "index_build_s": 7.628423208021559,
+        "recall@5": 0.8493230625583567,
+        "mrr": 0.8308823529411765,
+        "ndcg@5": 0.8327636286571076,
+        "ndcg@10": 0.843918940317953,
+        "latency_ms_mean": 0.2641323508749552,
+        "latency_ms_p95": 0.36575004924088717
+      },
+      {
+        "embedder": "ollama-nomic-embed-text",
+        "config": "Vector",
+        "index_build_s": 7.628423208021559,
+        "recall@5": 0.8419000933706816,
+        "mrr": 0.8980392156862745,
+        "ndcg@5": 0.882656246607064,
+        "ndcg@10": 0.899686709483887,
+        "latency_ms_mean": 28.187767198473654,
+        "latency_ms_p95": 40.33191700000316
+      },
+      {
+        "embedder": "ollama-nomic-embed-text",
+        "config": "Hybrid (RRF)",
+        "index_build_s": 7.628423208021559,
+        "recall@5": 0.8696311858076564,
+        "mrr": 0.9029411764705882,
+        "ndcg@5": 0.887818976260477,
+        "ndcg@10": 0.9005496160312443,
+        "latency_ms_mean": 24.74657471141066,
+        "latency_ms_p95": 29.80008302256465
+      },
+      {
+        "embedder": "ollama-nomic-embed-text",
+        "config": "Hybrid, no metadata filters",
+        "index_build_s": 7.628423208021559,
+        "recall@5": 0.536437908496732,
+        "mrr": 0.5515056022408964,
+        "ndcg@5": 0.5053651687740913,
+        "ndcg@10": 0.5544550871820841,
+        "latency_ms_mean": 24.708235259715686,
+        "latency_ms_p95": 30.29670799151063
+      },
+      {
+        "embedder": "ollama-nomic-embed-text",
+        "config": "Hybrid + heuristic re-rank",
+        "index_build_s": 7.628423208021559,
+        "recall@5": 0.8969421101774043,
+        "mrr": 0.9411764705882353,
+        "ndcg@5": 0.928692656248517,
+        "ndcg@10": 0.9299305792081598,
+        "latency_ms_mean": 25.471638497786927,
+        "latency_ms_p95": 29.346125083975494
+      }
+    ],
+    "documents": 227
+  },
+  "boheme_scout": "not present in repository",
+  "langgraph_agent_pipeline": "not present in repository",
+  "coverage": {
+    "percent": 91,
+    "note": "measured on the pre-change code with pytest-cov once installed"
+  },
+  "lint": {
+    "ruff_check_errors": 22,
+    "ruff_format_unformatted_files": 20,
+    "mypy_strict_errors": 4
+  },
+  "measured_at_commit": "fae5ff9"
+}

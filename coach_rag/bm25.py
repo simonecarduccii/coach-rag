@@ -7,6 +7,7 @@ from collections import Counter
 
 import numpy as np
 
+from coach_rag.embeddings import Matrix
 from coach_rag.text import tokenize
 
 
@@ -24,9 +25,9 @@ class BM25Index:
         n = len(texts)
         self.idf = {term: math.log(1 + (n - f + 0.5) / (f + 0.5)) for term, f in df.items()}
 
-    def scores(self, query: str) -> np.ndarray:
+    def scores(self, query: str) -> Matrix:
         """Return a BM25 score for every document."""
-        out = np.zeros(len(self.tfs))
+        out = np.zeros(len(self.tfs), dtype=np.float64)
         terms = [t for t in tokenize(query) if t in self.idf]
         if not terms:
             return out

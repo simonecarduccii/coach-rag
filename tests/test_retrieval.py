@@ -52,7 +52,9 @@ def test_rrf_fusion_rewards_agreement():
 @pytest.mark.parametrize("method", ["bm25", "vector", "hybrid"])
 def test_search_methods_respect_filters(docs, method):
     retriever = Retriever(docs, HashEmbedder(), cache_dir=None)
-    filters = QueryFilters(since=date(2026, 11, 1), until=date(2026, 11, 30), workout_types={"long"})
+    filters = QueryFilters(
+        since=date(2026, 11, 1), until=date(2026, 11, 30), workout_types={"long"}
+    )
     hits = retriever.search("long run", method, k=10, filters=filters)
     assert [h.doc.id for h in hits] and all(h.doc.metadata["workout_type"] == "long" for h in hits)
     assert {h.doc.id for h in hits} == {"workout:i2", "workout:i5"}

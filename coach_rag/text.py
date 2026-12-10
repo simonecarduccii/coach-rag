@@ -8,9 +8,56 @@ import re
 _TOKEN = re.compile(r"[a-z0-9]+(?:[-:.][a-z0-9]+)*")
 
 STOPWORDS = frozenset(
-    "a an and are as at be but by did do does for from had has have how i in is it its "
-    "me my of on or so than that the this to was were what when which who will with "
-    "you your am any been should".split()
+    [
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "but",
+        "by",
+        "did",
+        "do",
+        "does",
+        "for",
+        "from",
+        "had",
+        "has",
+        "have",
+        "how",
+        "i",
+        "in",
+        "is",
+        "it",
+        "its",
+        "me",
+        "my",
+        "of",
+        "on",
+        "or",
+        "so",
+        "than",
+        "that",
+        "the",
+        "this",
+        "to",
+        "was",
+        "were",
+        "what",
+        "when",
+        "which",
+        "who",
+        "will",
+        "with",
+        "you",
+        "your",
+        "am",
+        "any",
+        "been",
+        "should",
+    ]
 )
 
 

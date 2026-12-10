@@ -6,9 +6,13 @@ import hashlib
 from typing import Protocol
 
 import numpy as np
+import numpy.typing as npt
 
 from coach_rag import ollama
 from coach_rag.text import tokenize
+
+Matrix = npt.NDArray[np.float64]
+"""Float matrix (n x dim) or vector (dim,) of embeddings."""
 
 
 class Embedder(Protocol):
@@ -16,14 +20,14 @@ class Embedder(Protocol):
 
     name: str
 
-    def embed_documents(self, texts: list[str]) -> np.ndarray: ...
+    def embed_documents(self, texts: list[str]) -> Matrix: ...
 
-    def embed_query(self, text: str) -> np.ndarray: ...
+    def embed_query(self, text: str) -> Matrix: ...
 
 
-def _normalize(m: np.ndarray) -> np.ndarray:
+def _normalize(m: Matrix) -> Matrix:
     norms = np.linalg.norm(m, axis=-1, keepdims=True)
-    return m / np.where(norms == 0, 1.0, norms)
+    return np.asarray(m / np.where(norms == 0, 1.0, norms), dtype=np.float64)
 
 
 class HashEmbedder:
@@ -39,45 +43,64 @@ class HashEmbedder:
 
     def _features(self, text: str) -> list[str]:
         words = tokenize(text)
-        grams = [w[i:i + 3] for w in words if not w[0].isdigit() for i in range(max(1, len(w) - 2))]
+        grams = [
+            w[i : i + 3] for w in words if not w[0].isdigit() for i in range(max(1, len(w) - 2))
+        ]
         return [f"w:{w}" for w in words] + [f"c:{g}" for g in grams]
 
-    def _embed(self, text: str) -> np.ndarray:
-        vec = np.zeros(self.dim)
+    def _embed(self, text: str) -> Matrix:
+        vec = np.zeros(self.dim, dtype=np.float64)
         for feat in self._features(text):
             h = int.from_bytes(hashlib.blake2b(feat.encode(), digest_size=8).digest(), "little")
             vec[h % self.dim] += 1.0 if (h >> 63) & 1 else -1.0
         return vec
 
-    def embed_documents(self, texts: list[str]) -> np.ndarray:
-        return _normalize(np.array([self._embed(t) for t in texts]).reshape(len(texts), self.dim))
+    def embed_documents(self, texts: list[str]) -> Matrix:
+        """One L2-normalised row per text."""
+        rows = np.array([self._embed(t) for t in texts], dtype=np.float64)
+        return _normalize(rows.reshape(len(texts), self.dim))
 
-    def embed_query(self, text: str) -> np.ndarray:
-        return self.embed_documents([text])[0]
+    def embed_query(self, text: str) -> Matrix:
+        """Embed a single query (same space as documents)."""
+        return _normalize(self._embed(text))
 
 
 class OllamaEmbedder:
     """nomic-embed-text via a local Ollama server, with the model's task prefixes."""
 
-    def __init__(self, model: str = ollama.EMBED_MODEL, base_url: str = ollama.DEFAULT_URL,
-                 batch_size: int = 32) -> None:
+    def __init__(
+        self,
+        model: str = ollama.EMBED_MODEL,
+        base_url: str = ollama.DEFAULT_URL,
+        batch_size: int = 32,
+    ) -> None:
         self.model, self.base_url, self.batch_size = model, base_url, batch_size
         self.name = f"ollama-{model}"
 
-    def _embed(self, texts: list[str]) -> np.ndarray:
+    def _embed(self, texts: list[str]) -> Matrix:
         out: list[list[float]] = []
         for i in range(0, len(texts), self.batch_size):
-            resp = ollama.post_json("/api/embed", {"model": self.model,
-                                                   "input": texts[i:i + self.batch_size]},
-                                    self.base_url)
-            out.extend(resp["embeddings"])
-        return _normalize(np.array(out, dtype=float))
+            resp = ollama.post_json(
+                "/api/embed",
+                {"model": self.model, "input": texts[i : i + self.batch_size]},
+                self.base_url,
+            )
+            batch = resp.get("embeddings")
+            if not isinstance(batch, list) or len(batch) != len(texts[i : i + self.batch_size]):
+                raise ollama.OllamaError(
+                    f"unexpected /api/embed response from model {self.model!r}: "
+                    "missing or wrong-sized 'embeddings'"
+                )
+            out.extend(batch)
+        return _normalize(np.array(out, dtype=np.float64))
 
-    def embed_documents(self, texts: list[str]) -> np.ndarray:
+    def embed_documents(self, texts: list[str]) -> Matrix:
+        """Embed documents with nomic's ``search_document:`` task prefix."""
         return self._embed([f"search_document: {t}" for t in texts])
 
-    def embed_query(self, text: str) -> np.ndarray:
-        return self._embed([f"search_query: {text}"])[0]
+    def embed_query(self, text: str) -> Matrix:
+        """Embed a query with nomic's ``search_query:`` task prefix."""
+        return np.asarray(self._embed([f"search_query: {text}"])[0], dtype=np.float64)
 
 
 def make_embedder(kind: str = "auto") -> Embedder:

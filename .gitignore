@@ -4,5 +4,13 @@ runs/
 .venv/
 __pycache__/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
 .env
 *.npy
+*.npz
+*.faiss
+*.pkl

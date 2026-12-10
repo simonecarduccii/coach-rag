@@ -1,0 +1,122 @@
+{
+  "seed": 42,
+  "coach_rag": {
+    "documents": 227,
+    "questions": 34,
+    "rows": [
+      {
+        "embedder": "hash-512",
+        "config": "BM25",
+        "index_build_s": 0.03812062495853752,
+        "recall@5": 0.878734827264239,
+        "mrr": 0.8382352941176471,
+        "ndcg@5": 0.8535283334139742,
+        "ndcg@10": 0.8786120350874655,
+        "latency_ms_mean": 0.23181494051480994,
+        "latency_ms_p95": 0.4141669487580657
+      },
+      {
+        "embedder": "hash-512",
+        "config": "Vector",
+        "index_build_s": 0.03812062495853752,
+        "recall@5": 0.8725490196078431,
+        "mrr": 0.9068627450980392,
+        "ndcg@5": 0.8802058002767948,
+        "ndcg@10": 0.9117180026074914,
+        "latency_ms_mean": 0.13052815270117102,
+        "latency_ms_p95": 0.17970800399780273
+      },
+      {
+        "embedder": "hash-512",
+        "config": "Hybrid (RRF)",
+        "index_build_s": 0.03812062495853752,
+        "recall@5": 0.8916900093370682,
+        "mrr": 0.9044117647058824,
+        "ndcg@5": 0.9004100363871175,
+        "ndcg@10": 0.9220103879179152,
+        "latency_ms_mean": 0.2455490586512229,
+        "latency_ms_p95": 0.323957996442914
+      },
+      {
+        "embedder": "hash-512",
+        "config": "Hybrid, no metadata filters",
+        "index_build_s": 0.03812062495853752,
+        "recall@5": 0.540359477124183,
+        "mrr": 0.5294467787114846,
+        "ndcg@5": 0.5039262389220762,
+        "ndcg@10": 0.5405464121080447,
+        "latency_ms_mean": 0.26082729249644804,
+        "latency_ms_p95": 0.3202500520274043
+      },
+      {
+        "embedder": "hash-512",
+        "config": "Hybrid + heuristic re-rank",
+        "index_build_s": 0.03812062495853752,
+        "recall@5": 0.9263538748832867,
+        "mrr": 1.0,
+        "ndcg@5": 0.9831738746603244,
+        "ndcg@10": 0.9882147890805794,
+        "latency_ms_mean": 0.65745970727328,
+        "latency_ms_p95": 0.9400829439982772
+      },
+      {
+        "embedder": "ollama-nomic-embed-text",
+        "config": "BM25",
+        "index_build_s": 6.685573666007258,
+        "recall@5": 0.878734827264239,
+        "mrr": 0.8382352941176471,
+        "ndcg@5": 0.8535283334139742,
+        "ndcg@10": 0.8786120350874655,
+        "latency_ms_mean": 0.2679276923813364,
+        "latency_ms_p95": 0.35179208498448133
+      },
+      {
+        "embedder": "ollama-nomic-embed-text",
+        "config": "Vector",
+        "index_build_s": 6.685573666007258,
+        "recall@5": 0.8492530345471522,
+        "mrr": 0.903921568627451,
+        "ndcg@5": 0.8870980000843524,
+        "ndcg@10": 0.9075848189834232,
+        "latency_ms_mean": 24.57430271212669,
+        "latency_ms_p95": 28.5331669729203
+      },
+      {
+        "embedder": "ollama-nomic-embed-text",
+        "config": "Hybrid (RRF)",
+        "index_build_s": 6.685573666007258,
+        "recall@5": 0.8843370681605975,
+        "mrr": 0.9127450980392157,
+        "ndcg@5": 0.9024032332513329,
+        "ndcg@10": 0.9230510160468495,
+        "latency_ms_mean": 24.86084067084662,
+        "latency_ms_p95": 27.883291942998767
+      },
+      {
+        "embedder": "ollama-nomic-embed-text",
+        "config": "Hybrid, no metadata filters",
+        "index_build_s": 6.685573666007258,
+        "recall@5": 0.536437908496732,
+        "mrr": 0.5373249299719888,
+        "ndcg@5": 0.5049565255035529,
+        "ndcg@10": 0.5512865608727645,
+        "latency_ms_mean": 24.985687461380355,
+        "latency_ms_p95": 27.580374968238175
+      },
+      {
+        "embedder": "ollama-nomic-embed-text",
+        "config": "Hybrid + heuristic re-rank",
+        "index_build_s": 6.685573666007258,
+        "recall@5": 0.9337068160597572,
+        "mrr": 1.0,
+        "ndcg@5": 0.9869530361141476,
+        "ndcg@10": 0.9930517595935733,
+        "latency_ms_mean": 26.479780673980713,
+        "latency_ms_p95": 31.77004202734679
+      }
+    ]
+  },
+  "boheme_scout": "not present in this repository (benchmarked in its own repo)",
+  "langgraph_agent_pipeline": "not present in this repository (benchmarked in its own repo)",
+  "skipped": []
+}

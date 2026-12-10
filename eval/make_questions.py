@@ -15,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from coach_rag.documents import Document  # noqa: E402
-from coach_rag.loader.intervals_json import load_documents  # noqa: E402
+from coach_rag.documents import Document
+from coach_rag.loader.intervals_json import load_documents
 
 TODAY = date(2026, 11, 30)
 
@@ -29,7 +29,9 @@ def build(docs: list[Document]) -> list[dict]:
     shoes = [d for d in docs if d.kind == "shoe"]
 
     def wk(types: set[str], start: date, end: date) -> list[str]:
-        return [d.id for d in workouts if d.metadata["workout_type"] in types and start <= d.date <= end]
+        return [
+            d.id for d in workouts if d.metadata["workout_type"] in types and start <= d.date <= end
+        ]
 
     def wl(start: date, end: date) -> list[str]:
         return [d.id for day, d in sorted(wellness.items()) if start <= day <= end]
@@ -38,8 +40,10 @@ def build(docs: list[Document]) -> list[dict]:
         return [d.id for d in notes if set(tags) & set(d.metadata["tags"])]
 
     def last(t: str, before: date = TODAY) -> Document:
-        return max((d for d in workouts if d.metadata["workout_type"] == t and d.date <= before),
-                   key=lambda d: d.date)
+        return max(
+            (d for d in workouts if d.metadata["workout_type"] == t and d.date <= before),
+            key=lambda d: d.date,
+        )
 
     all_types = {"long", "tempo", "intervals", "easy", "recovery", "trail"}
     week = (TODAY - timedelta(days=6), TODAY)
@@ -49,7 +53,10 @@ def build(docs: list[Document]) -> list[dict]:
     sep = (date(2026, 9, 1), date(2026, 9, 30))
     last_long, last_tempo = last("long"), last("tempo")
     oct_tempo = last("tempo", date(2026, 10, 31))
-    low_hrv = min((d for d in wellness.values() if d.date >= date(2026, 9, 1)), key=lambda d: d.metadata["hrv"])
+    low_hrv = min(
+        (d for d in wellness.values() if d.date >= date(2026, 9, 1)),
+        key=lambda d: d.metadata["hrv"],
+    )
     mid_nov = wellness[date(2026, 11, 15)]
     most_km = max(shoes, key=lambda d: d.metadata["distance_km"])
     worn = [d.id for d in shoes if d.metadata["distance_km"] > 600]
@@ -67,14 +74,25 @@ def build(docs: list[Document]) -> list[dict]:
         ("How many interval sessions did I do in September?", wk({"intervals"}, *sep), "count"),
         ("Was my heart rate too high on easy runs this month?", wk({"easy"}, *nov), "trend"),
         (f"What did I weigh on {mid_nov.date.isoformat()}?", [mid_nov.id], "lookup"),
-        ("What was my VO2max at the end of October?", wl(date(2026, 10, 28), date(2026, 10, 31)), "wellness"),
+        (
+            "What was my VO2max at the end of October?",
+            wl(date(2026, 10, 28), date(2026, 10, 31)),
+            "wellness",
+        ),
         ("Which shoes should I retire soon because of high mileage?", worn, "shoes"),
         (f"How did my long run on {last_long.date.isoformat()} go?", [last_long.id], "lookup"),
         ("What was my ramp rate last week? Am I increasing load too fast?", wl(*week), "wellness"),
         ("What half marathon am I racing in winter?", ["goal:race-b"], "goals"),
         ("Show my track interval sessions from last month", wk({"intervals"}, *octo), "trend"),
-        (f"How did I sleep the night before my tempo run on {oct_tempo.date.isoformat()}?",
-         [wellness[oct_tempo.date - timedelta(days=1)].id, wellness[oct_tempo.date].id, oct_tempo.id], "lookup"),
+        (
+            f"How did I sleep the night before my tempo run on {oct_tempo.date.isoformat()}?",
+            [
+                wellness[oct_tempo.date - timedelta(days=1)].id,
+                wellness[oct_tempo.date].id,
+                oct_tempo.id,
+            ],
+            "lookup",
+        ),
         ("What did the coach note about the taper?", tagged("taper"), "notes"),
         ("Was my resting heart rate elevated recently?", wl(*week), "wellness"),
         ("What recovery runs did I do this month?", wk({"recovery"}, *nov), "trend"),
@@ -82,23 +100,31 @@ def build(docs: list[Document]) -> list[dict]:
         ("Any coach notes about illness or fatigue?", tagged("illness", "fatigue"), "notes"),
         ("How much training load did I do in the last 7 days?", wk(all_types, *week), "count"),
         ("What weekly volume am I building towards?", ["goal:goal-vol"], "goals"),
-        (f"What was my average heart rate on the tempo run on {last_tempo.date.isoformat()}?",
-         [last_tempo.id], "lookup"),
+        (
+            f"What was my average heart rate on the tempo run on {last_tempo.date.isoformat()}?",
+            [last_tempo.id],
+            "lookup",
+        ),
         (f"How was my HRV on {low_hrv.date.isoformat()}?", [low_hrv.id], "lookup"),
         ("Which shoe do I use for trail runs?", ["shoe:g3"], "shoes"),
         ("How were my interval sessions in November?", wk({"intervals"}, *nov), "trend"),
         ("Did the coach recommend a pace for my long runs?", tagged("long"), "notes"),
         ("What advice did the coach give about sleep?", tagged("sleep"), "notes"),
         ("How did my tempo runs go in September?", wk({"tempo"}, *sep), "trend"),
-        ("Was I sick in October? How did my HRV look?",
-         wl(date(2026, 10, 11), date(2026, 10, 17)) + tagged("illness"), "wellness"),
-        ("Which shoes do I wear for tempo sessions?", ["shoe:g2"] + tagged("shoes"), "shoes"),
+        (
+            "Was I sick in October? How did my HRV look?",
+            wl(date(2026, 10, 11), date(2026, 10, 17)) + tagged("illness"),
+            "wellness",
+        ),
+        ("Which shoes do I wear for tempo sessions?", ["shoe:g2", *tagged("shoes")], "shoes"),
     ]
     for text, rel, _ in q:
         assert rel, f"no relevant docs for: {text}"
     assert set(goals) >= {"goal:race-a", "goal:race-b", "goal:goal-vol"}
-    return [{"id": f"q{i:02d}", "question": text, "category": cat, "relevant": rel}
-            for i, (text, rel, cat) in enumerate(q, 1)]
+    return [
+        {"id": f"q{i:02d}", "question": text, "category": cat, "relevant": rel}
+        for i, (text, rel, cat) in enumerate(q, 1)
+    ]
 
 
 def main() -> None:
