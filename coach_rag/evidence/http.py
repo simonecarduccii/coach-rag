@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import time
 import urllib.error
@@ -75,7 +76,7 @@ class Client:
                 if exc.code not in RETRY_STATUS:
                     raise HttpError(f"{url}: HTTP {exc.code}") from exc
                 last = exc
-            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
                 last = exc
             if attempt < self.retries:
                 self._sleep(min(60.0, 2.0 ** (attempt + 1)))

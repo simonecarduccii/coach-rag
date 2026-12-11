@@ -1,27 +1,76 @@
 """Adapter for the athlete context that Running Coach passes in.
 
 The context is a plain dict whose fields change over time, so the engine is not tied to
-them: every key is optional, unknown keys are kept, wrong types are ignored. Two things
-come out of it:
+them: every key is optional, wrong types are ignored, and both shapes Running Coach uses
+are understood - a current value (``{"hrv": {"value": 51, "baseline_28d": 62}}``) or a
+daily series (``"health": [{"date": ..., "hrv": 51}, ...]``, from which the adapter
+computes the latest value, the 28-day baseline and the 7-day minimum).
 
-- ``summary``: a compact, generic rendering for the answer prompt (any nested dict/list);
-- ``hints``: a few search topics derived from fields we recognise (fatigue, HRV below
-  baseline, high ramp rate, race soon...). Hints are opt-in for retrieval and never used
-  in the evaluation.
+What comes out:
+
+- ``profile()``: a small normalised dict of the facts we recognise (fitness, HRV, resting
+  HR, sleep, ramp rate, VO2max, recovery, upcoming sessions, last week, goal race);
+- ``signals()``: readable findings (TSB <= -20, HRV < 90% of baseline, ramp rate >= 6,
+  recovery not ok, race within 28 days) used in the prompt;
+- ``hints()``: search topics implied by the signals (opt-in query expansion, never used
+  in the evaluation);
+- ``prompt_block()``: signals + profile + small unknown scalar fields, never the raw dump
+  (no weight, messages or race lists reach the model).
 
 Keys are matched case-insensitively, ignoring ``_``/``-``/spaces, with Italian and English
-aliases (``sonno``/``sleep``, ``fc_riposo``/``resting_hr``...). Nothing is stored.
+aliases. Nothing is stored or logged.
 """
 
 from __future__ import annotations
 
 import re
+import statistics
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
-MAX_SUMMARY_CHARS = 1200
+MAX_SUMMARY_CHARS = 1500
+# Top-level keys that are bookkeeping or not useful (or too personal) for the prompt.
+_SKIP = {
+    "generatedat",
+    "pageversion",
+    "viewer",
+    "errors",
+    "rows",
+    "coachmessages",
+    "weight",
+    "peso",
+    "efficiency",
+    "intensity",
+    "readybydistance",
+    "marathon",
+    "distance",
+    "today",
+    "oggi",
+    "note",
+    "_note",
+    "devices",
+    "guests",
+}
+_ALIASES = {
+    "fitness": ("fitness", "forma_fisica"),
+    "health": ("health", "salute", "wellness"),
+    "ctl": ("ctl", "fitness_ctl"),
+    "atl": ("atl", "fatigue", "fatica"),
+    "tsb": ("tsb", "form", "forma"),
+    "hrv": ("hrv",),
+    "resting_hr": ("resting_hr", "restinghr", "fc_riposo", "fc_a_riposo", "rhr"),
+    "sleep": ("sleep_h", "sleep", "sonno", "sleep_hours", "ore_sonno"),
+    "ramp": ("ramp_rate", "ramprate", "ramp"),
+    "vo2max": ("vo2max", "vo2_max"),
+    "recovery": ("recovery", "recupero"),
+    "upcoming": ("upcoming", "prossime", "planned", "pianificate"),
+    "weekly": ("weekly", "settimane", "weeks"),
+    "load": ("load", "carico"),
+    "goal": ("goal", "obiettivo"),
+    "races": ("marathons", "maratone", "races", "gare"),
+}
 
 
 def _norm(key: str) -> str:
@@ -39,10 +88,14 @@ def lookup(obj: Any, *names: str) -> Any:
     return None
 
 
+def _get(obj: Any, what: str) -> Any:
+    return lookup(obj, *_ALIASES[what])
+
+
 def number(value: Any) -> float | None:
     """A float from a number, a numeric string or a ``{"value": ...}`` dict."""
     if isinstance(value, Mapping):
-        value = lookup(value, "value", "valore", "current", "attuale")
+        value = lookup(value, "value", "valore", "current", "attuale", "hours", "ore")
     if isinstance(value, bool):
         return None
     if isinstance(value, int | float):
@@ -86,9 +139,44 @@ def render(obj: Any, depth: int = 0) -> str:
     return f"{pad}{obj}"
 
 
+def _rows(series: Any) -> list[Mapping[str, Any]]:
+    """Dict rows of a series, oldest first (sorted by ``date`` or ``week`` when present)."""
+    if not isinstance(series, list):
+        return []
+    rows = [r for r in series if isinstance(r, Mapping)]
+    return sorted(rows, key=lambda r: str(lookup(r, "date", "data", "week", "settimana") or ""))
+
+
+def metric(container: Any, what: str) -> dict[str, float]:
+    """``{now, baseline, min7}`` for a metric, from a series or from a current-value dict."""
+    out: dict[str, float] = {}
+    rows = _rows(container)
+    if rows:
+        values = [v for r in rows if (v := number(_get(r, what))) is not None]
+        if values:
+            out["now"] = values[-1]
+            out["baseline"] = round(statistics.fmean(values[-28:]), 1)
+            out["min7"] = min(values[-7:])
+        return out
+    raw = _get(container, what)
+    now = number(raw)
+    if now is not None:
+        out["now"] = now
+    for key, names in (
+        ("baseline", ("baseline", "baseline28", "baseline_28d", "baseline28giorni")),
+        ("min7", ("min7", "min_7d", "minimo7", "minimo_7_giorni", "min_7")),
+    ):
+        val = number(lookup(raw, *names))
+        if val is None:  # flat: {"hrv": 51, "hrv_baseline": 62}
+            val = number(lookup(container, *[f"{what}_{n}" for n in names]))
+        if val is not None:
+            out[key] = val
+    return out
+
+
 @dataclass
 class AthleteContext:
-    """Parsed view of the coach's dict: the raw data plus derived summary and hints."""
+    """Parsed view of the coach's dict: raw data plus derived profile, signals and hints."""
 
     raw: dict[str, Any] = field(default_factory=dict)
     today: date | None = None
@@ -98,56 +186,148 @@ class AthleteContext:
         raw = dict(data or {})
         return cls(raw, today or _as_date(lookup(raw, "today", "oggi", "date", "data")))
 
-    @property
-    def summary(self) -> str:
-        text = render(self.raw)
-        return text if len(text) <= MAX_SUMMARY_CHARS else text[:MAX_SUMMARY_CHARS] + " ..."
+    # -- normalised facts -------------------------------------------------------------
+    def fitness(self) -> dict[str, float]:
+        fit = _get(self.raw, "fitness")
+        rows = _rows(fit)
+        latest: Any = rows[-1] if rows else fit
+        out = {}
+        for key in ("ctl", "atl", "tsb"):
+            val = number(_get(latest, key))
+            if val is not None:
+                out[key] = round(val, 1)
+        if "tsb" not in out and {"ctl", "atl"} <= set(out):
+            out["tsb"] = round(out["ctl"] - out["atl"], 1)
+        return out
 
+    def recovery(self) -> dict[str, Any]:
+        rec = _get(self.raw, "recovery")
+        if isinstance(rec, str):
+            return {"level": rec}
+        if not isinstance(rec, Mapping):
+            return {}
+        out: dict[str, Any] = {}
+        level = lookup(rec, "level", "livello")
+        if isinstance(level, str):
+            out["level"] = level
+        reasons = lookup(rec, "reasons", "motivi")
+        if not isinstance(reasons, list):  # Running Coach: signals [{signal, level, text}]
+            sig = lookup(rec, "signals", "segnali")
+            reasons = [
+                lookup(s, "text", "testo") or lookup(s, "signal") if isinstance(s, Mapping) else s
+                for s in (sig if isinstance(sig, list) else [])
+            ]
+        reasons = [str(r) for r in reasons if r]
+        if reasons:
+            out["reasons"] = reasons[:5]
+        return out
+
+    def upcoming(self, limit: int = 5) -> list[dict[str, Any]]:
+        out = []
+        for item in _rows(_get(self.raw, "upcoming"))[:limit]:
+            row = {
+                "date": lookup(item, "date", "data"),
+                "type": lookup(item, "type", "tipo", "kind") or lookup(item, "name", "nome"),
+                "km": number(lookup(item, "km", "distance_km")),
+            }
+            out.append({k: v for k, v in row.items() if v not in (None, "")})
+        return out
+
+    def last_week(self) -> dict[str, Any]:
+        weekly = _get(self.raw, "weekly")
+        rows = _rows(weekly)
+        latest: Any = rows[-1] if rows else weekly
+        if not isinstance(latest, Mapping):
+            return {}
+        keep = ("km", "long_km", "runs", "sessions", "load", "sedute")
+        return {k: v for k, v in latest.items() if k in keep and number(v) is not None}
+
+    def race(self) -> dict[str, Any]:
+        """Goal race: ``{name?, date, days}`` from goal/marathons (dict, list or selection)."""
+        candidates: list[Any] = []
+        goal = _get(self.raw, "goal")
+        candidates += goal if isinstance(goal, list) else [goal]
+        races = _get(self.raw, "races")
+        if isinstance(races, Mapping):  # {"selected": name, "races": [...]}
+            selected = lookup(races, "selected", "selezionata")
+            listed = lookup(races, "races", "gare")
+            for r in listed if isinstance(listed, list) else []:
+                if isinstance(r, Mapping) and (
+                    lookup(r, "name", "nome") == selected or lookup(r, "registered") is True
+                ):
+                    candidates.append(r)
+        elif isinstance(races, list):
+            candidates += races
+        best: dict[str, Any] = {}
+        for item in candidates:
+            when = _as_date(lookup(item, "date", "data", "race_date"))
+            if when is None or self.today is None or when < self.today:
+                continue
+            days = (when - self.today).days
+            if not best or days < best["days"]:
+                name = lookup(item, "race", "name", "nome", "gara", "label")
+                best = {"date": when.isoformat(), "days": days}
+                if isinstance(name, str):
+                    best["name"] = name
+        return best
+
+    def profile(self) -> dict[str, Any]:
+        """Recognised facts only, in a stable shape (empty parts omitted)."""
+        health = _get(self.raw, "health") or {}
+        prof: dict[str, Any] = {
+            "today": self.today.isoformat() if self.today else None,
+            "fitness": self.fitness(),
+            "hrv": metric(health, "hrv"),
+            "resting_hr": metric(health, "resting_hr"),
+            "sleep_h": metric(health, "sleep"),
+            "ramp_rate": number(_get(self.raw, "ramp")),
+            "vo2max": number(_get(self.raw, "vo2max")),
+            "recovery": self.recovery(),
+            "upcoming": self.upcoming(),
+            "last_week": self.last_week(),
+            "goal_race": self.race(),
+        }
+        return {k: v for k, v in prof.items() if v not in (None, {}, [])}
+
+    def extra(self) -> dict[str, Any]:
+        """Unknown top-level scalars (new fields we do not interpret yet), kept short."""
+        known = {_norm(a) for names in _ALIASES.values() for a in names} | _SKIP
+        return {
+            k: v
+            for k, v in self.raw.items()
+            if isinstance(k, str)
+            and _norm(k) not in known
+            and isinstance(v, str | int | float)
+            and len(str(v)) <= 80
+        }
+
+    # -- what the engine uses ---------------------------------------------------------
     def signals(self) -> list[str]:
         """Readable findings from recognised fields (used in prompts and hints)."""
         out: list[str] = []
-        fitness = lookup(self.raw, "fitness", "forma")
-        tsb = number(lookup(fitness, "tsb", "form", "forma"))
+        tsb = self.fitness().get("tsb")
         if tsb is not None and tsb <= -20:
             out.append(f"high accumulated fatigue (TSB {tsb:g})")
-        ramp = number(lookup(self.raw, "ramp_rate", "ramprate", "ramp"))
+        ramp = number(_get(self.raw, "ramp"))
         if ramp is not None and ramp >= 6:
             out.append(f"fast increase in training load (ramp rate {ramp:g})")
-        health = lookup(self.raw, "health", "salute", "wellness") or {}
-        hrv = lookup(health, "hrv")
-        hrv_now = number(hrv)
-        base = number(lookup(hrv, "baseline", "baseline28", "baseline_28d", "baseline28giorni"))
-        if base is None:
-            base = number(lookup(health, "hrv_baseline", "baseline", "baseline_28d"))
-        if hrv_now is not None and base and hrv_now < 0.9 * base:
-            out.append(f"HRV below baseline ({hrv_now:g} vs {base:g})")
-        recovery = lookup(self.raw, "recovery", "recupero")
-        level = lookup(recovery, "level", "livello") if isinstance(recovery, Mapping) else recovery
+        health = _get(self.raw, "health") or {}
+        hrv = metric(health, "hrv")
+        if "now" in hrv and hrv.get("baseline") and hrv["now"] < 0.9 * hrv["baseline"]:
+            out.append(f"HRV below baseline ({hrv['now']:g} vs {hrv['baseline']:g})")
+        rec = self.recovery()
+        level = rec.get("level")
         if isinstance(level, str) and _norm(level) not in {"ok", "good", "buono"}:
-            reasons = (
-                lookup(recovery, "reasons", "motivi") if isinstance(recovery, Mapping) else None
-            )
-            why = (
-                f": {', '.join(map(str, reasons))}" if isinstance(reasons, list) and reasons else ""
-            )
+            why = f": {', '.join(rec['reasons'])}" if rec.get("reasons") else ""
             out.append(f"recovery level '{level}'{why}")
         days = self.days_to_race()
-        if days is not None and 0 <= days <= 28:
+        if days is not None and days <= 28:
             out.append(f"goal race in {days} days")
         return out
 
     def days_to_race(self) -> int | None:
-        if self.today is None:
-            return None
-        best: int | None = None
-        for key in ("goal", "goals", "obiettivo", "marathons", "maratone", "races", "gare"):
-            items = lookup(self.raw, key)
-            for item in items if isinstance(items, list) else [items]:
-                when = _as_date(lookup(item, "date", "data", "race_date"))
-                if when is not None and when >= self.today:
-                    d = (when - self.today).days
-                    best = d if best is None else min(best, d)
-        return best
+        days = self.race().get("days")
+        return int(days) if days is not None else None
 
     def hints(self) -> list[str]:
         """Search topics implied by the signals (opt-in query expansion)."""
@@ -161,8 +341,17 @@ class AthleteContext:
         ]
         return [topic for key, topic in rules if key in text]
 
+    @property
+    def summary(self) -> str:
+        parts = [render(self.profile())]
+        extra = self.extra()
+        if extra:
+            parts.append(render({"other": extra}))
+        text = "\n".join(p for p in parts if p)
+        return text if len(text) <= MAX_SUMMARY_CHARS else text[:MAX_SUMMARY_CHARS] + " ..."
+
     def prompt_block(self) -> str:
-        """What the generator sees: derived signals first, then the raw fields."""
+        """What the generator sees: derived signals first, then the normalised profile."""
         if not self.raw:
             return ""
         sig = self.signals()

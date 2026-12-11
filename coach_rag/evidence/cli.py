@@ -19,7 +19,22 @@ from typing import Any
 from coach_rag import ollama
 from coach_rag.embeddings import make_embedder
 from coach_rag.evidence import evaluate as ev
-from coach_rag.evidence.answer import LLMGenerator, LLMSupportJudge, make_generator, make_judge
+from coach_rag.evidence.answer import (
+    GroundedGenerator,
+    LexicalSupportJudge,
+    LLMGenerator,
+    LLMSupportJudge,
+    make_generator,
+    make_judge,
+)
+from coach_rag.evidence.coach import (
+    DEFAULT_PORT,
+    EXAMPLE_CONTEXT,
+    CoachContext,
+    coach,
+    format_report,
+    load_context,
+)
 from coach_rag.evidence.collect import EvalQuestion, load_evalset, make_collector
 from coach_rag.evidence.corpus import STUDY_TYPES, load_articles
 from coach_rag.evidence.engine import (
@@ -51,22 +66,39 @@ def build_parser() -> argparse.ArgumentParser:
         help="no Europe PMC calls: eval set from the reviews already in the reference cache",
     )
 
-    for name in ("index", "ask", "eval"):
+    for name in ("index", "ask", "coach", "eval"):
         s = sub.add_parser(name)
         s.add_argument("--corpus", default=str(DEFAULT_CORPUS))
         s.add_argument("--index-dir", default=str(DEFAULT_INDEX))
         s.add_argument("--embedder", choices=["auto", "ollama", "hash"], default="auto")
-        if name == "ask":
-            s.add_argument("question")
-            s.add_argument("--athlete", help="JSON file with the athlete context (dict)")
+        if name == "coach":
+            s.add_argument("--question", required=True)
+            s.add_argument(
+                "--port",
+                type=int,
+                default=DEFAULT_PORT,
+                help="Running Coach port on 127.0.0.1 (default 8765)",
+            )
+            s.add_argument(
+                "--example",
+                action="store_true",
+                help="use examples/athlete_context.json even if the server is up",
+            )
+        if name in ("ask", "coach"):
+            if name == "ask":
+                s.add_argument("question")
+                s.add_argument("--athlete", help="JSON file with the athlete context (dict)")
             s.add_argument("--min-year", type=int)
             s.add_argument("--max-year", type=int)
             s.add_argument("--study-type", action="append", choices=STUDY_TYPES)
             s.add_argument("-k", type=int, default=None)
-            s.add_argument("--hints", action="store_true", help="expand search with athlete hints")
-            s.add_argument("--drop-unsupported", action="store_true")
+            if name == "ask":
+                s.add_argument("--hints", action="store_true", help="add athlete search hints")
+                s.add_argument("--drop-unsupported", action="store_true")
             s.add_argument("--reranker", choices=["auto", "llm", "none"], default="auto")
-            s.add_argument("--generator", choices=["auto", "llm", "extractive"], default="auto")
+            s.add_argument(
+                "--generator", choices=["auto", "grounded", "llm", "extractive"], default="auto"
+            )
             s.add_argument("--judge", choices=["auto", "llm", "lexical"], default="auto")
             s.add_argument("--json", action="store_true", help="print the JSON result")
         if name == "eval":
@@ -129,6 +161,30 @@ def cmd_ask(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_coach(args: argparse.Namespace) -> int:
+    if args.example:
+        data = json.loads(EXAMPLE_CONTEXT.read_text())
+        context = CoachContext(data, "example", f"contesto di ESEMPIO {EXAMPLE_CONTEXT.name}")
+    else:
+        context = load_context(args.port)
+    engine = _engine(args)
+    result, query = coach(
+        engine,
+        args.question,
+        context,
+        min_year=args.min_year,
+        max_year=args.max_year,
+        study_types=args.study_type,
+        k=args.k,
+    )
+    if args.json:
+        out = result.to_dict() | {"context_source": context.source, "search_query": query}
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+    else:
+        print(format_report(result, context, query))
+    return 0
+
+
 def _tuned(
     args: argparse.Namespace, index: EvidenceIndex, reranker: LLMReranker | None
 ) -> dict[str, Any]:
@@ -179,7 +235,6 @@ def cmd_eval(args: argparse.Namespace) -> int:
     )
     results = ev.evaluate(index, questions, configs, reranker)
     rows = [r.summary() for r in results]
-    by = {r.name: r for r in results}
     comparisons = {}
     best = results[-1]
     for base in results[:2]:
@@ -202,7 +257,9 @@ def cmd_eval(args: argparse.Namespace) -> int:
         )
     )
     if args.faithfulness:
-        out["faithfulness"] = _faithfulness(args, index, questions, by, best, reranker, configs)
+        out["faithfulness"], out["judge_calibration"] = _faithfulness(
+            args, index, questions, best, reranker, configs
+        )
         print(
             ev.markdown_table(
                 out["faithfulness"],
@@ -214,6 +271,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
                     "faithfulness_lexical",
                     "citation_coverage",
                     "invalid_citation_rate",
+                    "answers_with_support",
                 ],
             )
         )
@@ -233,22 +291,26 @@ def _faithfulness(
     args: argparse.Namespace,
     index: EvidenceIndex,
     questions: list[Any],
-    by: dict[str, Any],
     best: Any,
     reranker: LLMReranker | None,
     configs: list[ev.RetrievalConfig],
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Faithfulness rows (baseline vs ours) and judge calibration rows."""
     import random
 
     subset = sorted(questions, key=lambda q: int(q.review_pmid))
     random.Random(7).shuffle(subset)
     subset = subset[: args.faithfulness]
     use_llm = ollama.is_available(ollama.LLM_MODEL)
-    generator = LLMGenerator() if use_llm else make_generator("extractive")
+    free: Any = LLMGenerator() if use_llm else make_generator("extractive")
+    grounded: Any = GroundedGenerator() if use_llm else make_generator("extractive")
     judge = LLMSupportJudge() if use_llm else make_judge("lexical")
     cfg_by = {c.name: c for c in configs}
+    plan = [(configs[0].name, free), (best.name, free), (best.name, grounded)]
+    if not use_llm:
+        plan = plan[:2]
     rows = []
-    for name in (configs[0].name, best.name):
+    for name, generator in plan:
         cfg = cfg_by[name]
         res = ev.evaluate_faithfulness(
             functools.partial(_retrieve, index, cfg, reranker),
@@ -258,7 +320,10 @@ def _faithfulness(
             f"{name} -> {generator.name}",
         )
         rows.append(res.summary())
-    return rows
+    calibration = [
+        ev.judge_calibration(index.articles, j, n=20) for j in (judge, LexicalSupportJudge())
+    ]
+    return rows, calibration
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -282,6 +347,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "ask":
             return cmd_ask(args)
+        if args.command == "coach":
+            return cmd_coach(args)
         return cmd_eval(args)
     except FileNotFoundError as exc:
         print(f"error: {exc}", file=sys.stderr)

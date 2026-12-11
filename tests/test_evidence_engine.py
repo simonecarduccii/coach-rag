@@ -205,10 +205,14 @@ def test_athlete_adapter_is_lenient():
         "recovery": "ok",
         "marathons": [{"data": "2020-01-01"}, {"data": "not a date"}, "junk"],
         "new_field_from_the_future": {"a": [1, {"b": 2}]},
+        "new_scalar": "x",
+        "weight": {"kg": 70},
     }
     ctx = AthleteContext.from_dict(odd, today=date(2026, 1, 1))
     assert ctx.signals() == [] and ctx.hints() == [] and ctx.days_to_race() is None
-    assert "new_field_from_the_future" in ctx.summary
+    # unknown small scalars reach the prompt; nested unknowns and skipped keys do not
+    assert "new_scalar: x" in ctx.summary and "new_field_from_the_future" not in ctx.summary
+    assert "weight" not in ctx.summary and "kg" not in ctx.summary
     assert AthleteContext.from_dict({"recupero": {"livello": "recupero"}}).signals() == [
         "recovery level 'recupero'"
     ]
@@ -216,7 +220,60 @@ def test_athlete_adapter_is_lenient():
     assert number({"value": "4,5"}) == 4.5 and number(True) is None and number("x") is None
     assert number(None) is None and render(7) == "7"
     big = AthleteContext.from_dict({f"k{i}": "v" * 50 for i in range(60)})
+    assert AthleteContext.from_dict({"recovery": "leggero"}).recovery() == {"level": "leggero"}
+    assert AthleteContext.from_dict({"recovery": 3}).recovery() == {}
+    assert AthleteContext.from_dict({"weekly": "x"}).last_week() == {}
     assert big.summary.endswith(" ...")
+
+
+def test_athlete_adapter_reads_running_coach_series_shape():
+    """Same shape as Running Coach's /api/data (lists per day), invented values."""
+    days = [f"2027-03-{d:02d}" for d in range(1, 21)]
+    data = {
+        "today": "2027-03-20",
+        "fitness": [
+            {"date": d, "ctl": 50 + i, "atl": 60 + 2 * i, "form": -10 - i}
+            for i, d in enumerate(days)
+        ],
+        "health": [{"date": d, "hrv": 60, "resting_hr": 45, "sleep_h": 7.0} for d in days[:-1]]
+        + [{"date": days[-1], "hrv": 48, "resting_hr": 50, "sleep_h": None}],
+        "recovery": {
+            "level": "recupero",
+            "advice": "x",
+            "signals": [{"signal": "hrv", "level": "warn", "text": "HRV basso"}],
+        },
+        "upcoming": [{"id": 1, "date": "2027-03-21", "name": "Lungo", "type": "Run", "km": 28.0}],
+        "weekly": [
+            {"week": "2027-W10", "km": 60, "long_km": 22, "runs": 5, "load": 400},
+            {"week": "2027-W11", "km": 70, "long_km": 25, "runs": 5, "load": 450},
+        ],
+        "marathons": {
+            "selected": "Fake Marathon",
+            "races": [
+                {"name": "Other", "date": "2027-03-25", "registered": False},
+                {"name": "Fake Marathon", "date": "2027-04-18", "registered": False},
+            ],
+        },
+        "coach_messages": [{"text": "private"}],
+        "devices": "phone",
+    }
+    ctx = AthleteContext.from_dict(data)
+    prof = ctx.profile()
+    assert prof["fitness"] == {"ctl": 69.0, "atl": 98.0, "tsb": -29.0}
+    assert prof["hrv"] == {"now": 48.0, "baseline": 59.4, "min7": 48.0}
+    assert prof["sleep_h"]["now"] == 7.0  # last non-missing value
+    assert prof["recovery"] == {"level": "recupero", "reasons": ["HRV basso"]}
+    assert prof["upcoming"] == [{"date": "2027-03-21", "type": "Run", "km": 28.0}]
+    assert prof["last_week"] == {"km": 70, "long_km": 25, "runs": 5, "load": 450}
+    assert prof["goal_race"] == {"date": "2027-04-18", "days": 29, "name": "Fake Marathon"}
+    sig = ctx.signals()
+    assert any("TSB -29" in x for x in sig) and any("HRV below baseline" in x for x in sig)
+    assert not any("goal race" in x for x in sig)  # 29 days: outside the 28-day window
+    block = ctx.prompt_block()
+    assert "private" not in block and "phone" not in block
+    flat = AthleteContext.from_dict({"health": {"hrv": 50, "hrv_baseline": 60}})
+    assert flat.profile()["hrv"] == {"now": 50.0, "baseline": 60.0}
+    assert AthleteContext.from_dict({"fitness": {"ctl": 40, "atl": 50}}).fitness()["tsb"] == -10
 
 
 # --- engine --------------------------------------------------------------------------------

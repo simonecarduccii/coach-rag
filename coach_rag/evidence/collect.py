@@ -172,7 +172,12 @@ class Collector:
         ids = pubmed.esearch(
             self.ncbi, term, rv["retmax"], mindate=rv["mindate"], maxdate=rv["maxdate"]
         )
-        with_refs = europepmc.with_reference_list(self.epmc, ids)
+        try:
+            with_refs = europepmc.with_reference_list(self.epmc, ids)
+        except HttpError as exc:  # Europe PMC down: continue with the reviews already cached
+            self._load_ref_cache()
+            with_refs = set(self.references_cache)
+            self.log(f"Europe PMC search failed ({exc}); using {len(with_refs)} cached reviews")
         kept = [p for p in ids if p in with_refs][: self.max_reviews]
         self.log(
             f"reviews: {len(ids)} candidates, {len(with_refs)} with reference list, "

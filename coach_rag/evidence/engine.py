@@ -13,19 +13,25 @@ is never written to disk or logged.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+import functools
+import sys
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any
 
+from coach_rag import ollama
 from coach_rag.embeddings import Embedder, make_embedder
 from coach_rag.evidence.answer import (
     EvidenceAnswer,
+    ExtractiveGenerator,
     Generator,
     SupportJudge,
     make_generator,
     make_judge,
+    question_language,
+    translate_sentences,
     verify,
 )
 from coach_rag.evidence.athlete import AthleteContext
@@ -36,6 +42,16 @@ from coach_rag.evidence.search import EvidenceHit, EvidenceIndex, SearchFilters
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CORPUS = REPO_ROOT / "data" / "pubmed" / "corpus.jsonl"
 DEFAULT_INDEX = REPO_ROOT / "index" / "evidence"
+QUICK_CORPUS = REPO_ROOT / "data" / "pubmed-quick" / "corpus.jsonl"
+
+
+def resolve_corpus(corpus: str | Path, quick: Path = QUICK_CORPUS) -> Path:
+    """Use the quick corpus while the full one has not been downloaded yet."""
+    path = Path(corpus)
+    if not path.exists() and path == DEFAULT_CORPUS and quick.exists():
+        print(f"note: {path} not found, using the quick corpus {quick}", file=sys.stderr)
+        return quick
+    return path
 
 
 @dataclass
@@ -84,12 +100,16 @@ class EngineResult:
     answer: EvidenceAnswer
     filters: SearchFilters
     hints: list[str]
+    language: str = "English"
+    answer_en: str = ""  # the verified English text when ``answer`` was translated
 
     def to_dict(self) -> dict[str, Any]:
         ans = self.answer
         return {
             "question": self.question,
             "answer": ans.text,
+            "language": self.language,
+            "answer_en": self.answer_en or ans.text,
             "sentences": [
                 {
                     "text": s.text,
@@ -123,10 +143,13 @@ class EvidenceEngine:
         generator: Generator,
         judge: SupportJudge,
         settings: Settings | None = None,
+        translate: Callable[[str], str] | None = None,
     ) -> None:
         self.index, self.reranker = index, reranker
         self.generator, self.judge = generator, judge
         self.settings = settings or Settings()
+        # LLM completion used to translate verified sentences (None: answer stays English)
+        self.translate = translate
 
     @classmethod
     def load(
@@ -140,14 +163,19 @@ class EvidenceEngine:
         settings: Settings | None = None,
     ) -> EvidenceEngine:
         """Load the corpus and (cached) index; ``auto`` uses Ollama when it is reachable."""
-        articles = load_articles(corpus)
+        articles = load_articles(resolve_corpus(corpus))
         emb = make_embedder(embedder) if isinstance(embedder, str) else embedder
+        gen = make_generator(generator)
+        translate = None
+        if not isinstance(gen, ExtractiveGenerator):
+            translate = functools.partial(ollama.generate, max_tokens=600)
         return cls(
             EvidenceIndex(articles, emb, index_dir),
             make_reranker(reranker, index_dir),
-            make_generator(generator),
+            gen,
             make_judge(judge),
             settings,
+            translate,
         )
 
     @classmethod
@@ -181,17 +209,25 @@ class EvidenceEngine:
         use_hints: bool = False,
         drop_unsupported: bool = False,
         today: date | None = None,
+        search_query: str | None = None,
     ) -> EngineResult:
         """Answer ``question`` with cited, verified sentences for the given athlete context."""
         ctx = AthleteContext.from_dict(athlete, today)
         filters = make_filters(min_year, max_year, study_types)
         hints = ctx.hints() if use_hints else []
-        query = " ".join([question, *hints])
+        # search_query: e.g. an English rewrite of an Italian question (the corpus is English)
+        query = " ".join([search_query or question, *hints])
         hits = self.retrieve(query, filters, k)
         draft = self.generator.write(question, hits, ctx.prompt_block())
         text, sentences = verify(draft, hits, self.judge, drop_unsupported)
+        # Verification runs on the English text (same language as the abstracts); only the
+        # sentences that survived are translated for the reader.
+        language, answer_en = question_language(question), ""
+        if language != "English" and self.translate is not None:
+            kept = [s.text for s in sentences if s.supported is not False or not drop_unsupported]
+            answer_en, text = text, " ".join(translate_sentences(kept, language, self.translate))
         answer = EvidenceAnswer(text, sentences, hits, self.generator.name, self.judge.name)
-        return EngineResult(question, answer, filters, hints)
+        return EngineResult(question, answer, filters, hints, language, answer_en)
 
 
 _ENGINE: EvidenceEngine | None = None

@@ -20,9 +20,11 @@ from coach_rag.evidence.answer import (
     Generator,
     LexicalSupportJudge,
     SupportJudge,
+    conclusion,
     verify,
 )
 from coach_rag.evidence.collect import EvalQuestion
+from coach_rag.evidence.corpus import Article
 from coach_rag.evidence.rerank import LLMReranker
 from coach_rag.evidence.search import EvidenceHit, EvidenceIndex, SearchFilters
 from coach_rag.metrics import ndcg_at_k, recall_at_k, reciprocal_rank
@@ -193,7 +195,10 @@ class FaithfulnessResult:
     def summary(self) -> dict[str, Any]:
         sents = [s for a in self.answers for s in a.sentences]
         cited = [s for s in sents if s.pmids or s.invalid_pmids]
-        claims = [s for s in sents if not s.text.lower().startswith("for this athlete")]
+        claims = [
+            s for s in sents if not s.text.lower().startswith(("for this athlete", "per questo"))
+        ]
+        useful = sum(any(s.pmids and s.supported for s in a.sentences) for a in self.answers)
         supported = [s for s in cited if s.supported]
         invalid = sum(len(s.invalid_pmids) for s in sents)
         n_cit = sum(len(s.pmids) + len(s.invalid_pmids) for s in sents)
@@ -208,6 +213,8 @@ class FaithfulnessResult:
             else None,
             "citation_coverage": round(len(cited) / len(claims), 4) if claims else None,
             "invalid_citation_rate": round(invalid / n_cit, 4) if n_cit else 0.0,
+            # answers that keep at least one supported cited sentence after filtering
+            "answers_with_support": useful,
         }
 
 
@@ -246,3 +253,30 @@ def markdown_table(rows: Sequence[dict[str, Any]], columns: Sequence[str]) -> st
         for r in rows
     )
     return head + body
+
+
+def judge_calibration(
+    articles: Sequence[Article], judge: SupportJudge, n: int = 20, seed: int = 0
+) -> dict[str, Any]:
+    """Sanity check of a support judge on claims with a known answer.
+
+    Positive: an abstract's own conclusion sentence, judged against that abstract.
+    Negative: the conclusion of another random abstract, judged against the first one.
+    A judge that fails this cannot be trusted for faithfulness numbers.
+    """
+    rng = random.Random(seed)
+    pool = [a for a in articles if len(conclusion(a)) > 40 and conclusion(a) != a.title]
+    picks = rng.sample(pool, min(n, len(pool) // 2))
+    others = [a for a in pool if a not in picks]
+    tp = tn = 0
+    for a in picks:
+        tp += judge.judge(conclusion(a), [a])[0]
+        tn += not judge.judge(conclusion(rng.choice(others)), [a])[0]
+    k = len(picks)
+    return {
+        "judge": judge.name,
+        "pairs": k,
+        "true_positive_rate": round(tp / k, 3) if k else None,
+        "true_negative_rate": round(tn / k, 3) if k else None,
+        "accuracy": round((tp + tn) / (2 * k), 3) if k else None,
+    }
