@@ -1,0 +1,20 @@
+{
+  "_note": "Invented values for documentation and tests: not a real athlete.",
+  "today": "2027-03-20",
+  "fitness": {"CTL": 58.0, "ATL": 81.0, "TSB": -23.0},
+  "health": {
+    "HRV": {"value": 51, "baseline_28d": 62, "min_7d": 48},
+    "resting_hr": {"value": 49, "baseline_28d": 46},
+    "sleep": {"hours": 6.4, "baseline_28d": 7.3}
+  },
+  "ramp_rate": {"value": 7.5, "date": "2027-03-19"},
+  "vo2max": {"value": 55.0, "date": "2027-03-15"},
+  "recovery": {"level": "leggero", "reasons": ["HRV sotto baseline", "TSB molto negativo"]},
+  "upcoming": [
+    {"date": "2027-03-21", "type": "long", "km": 30},
+    {"date": "2027-03-24", "type": "intervals", "km": 12}
+  ],
+  "weekly": {"km": 84, "sessions": 6},
+  "load": {"week": 610, "type": "build"},
+  "goal": {"race": "Spring Marathon (example)", "date": "2027-04-11", "target": "3:05:00"}
+}
