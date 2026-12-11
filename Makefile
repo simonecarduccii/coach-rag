@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: install test lint typecheck check bench eval corpus corpus-snapshot evidence-index evidence-eval evidence-quick
+.PHONY: install test lint typecheck check bench eval corpus corpus-snapshot evidence-index evidence-eval evidence-quick evidence-coach-eval
 
 install:
 	$(PYTHON) -m pip install -r requirements-dev.txt
@@ -41,3 +41,6 @@ evidence-quick:    ## end-to-end on the reviews already cached (no Europe PMC wa
 	$(PYTHON) -m coach_rag.evidence eval --embedder ollama --corpus data/pubmed-quick/corpus.jsonl \
 		--evalset data/pubmed-quick/evalset.jsonl --index-dir index/evidence \
 		--tuned data/pubmed-quick/tuned.json --out data/pubmed-quick/results.json --faithfulness 20
+
+evidence-coach-eval: ## decision form vs plain answers on held-out coaching questions (invented contexts)
+	$(PYTHON) -m coach_rag.evidence eval-coach --embedder ollama

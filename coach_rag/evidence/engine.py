@@ -24,12 +24,15 @@ from typing import Any
 from coach_rag import ollama
 from coach_rag.embeddings import Embedder, make_embedder
 from coach_rag.evidence.answer import (
+    DECISION_LABELS_IT,
+    Decision,
     EvidenceAnswer,
     ExtractiveGenerator,
     Generator,
     SupportJudge,
     make_generator,
     make_judge,
+    parse_decision,
     question_language,
     translate_sentences,
     verify,
@@ -102,14 +105,34 @@ class EngineResult:
     hints: list[str]
     language: str = "English"
     answer_en: str = ""  # the verified English text when ``answer`` was translated
+    decision: Decision | None = None  # form="decision" only
+    decision_text: str = ""  # the decision line in the language of the question
+
+    @property
+    def reasons_supported(self) -> bool:
+        """At least one cited reason survived verification."""
+        return any(s.pmids and s.supported for s in self.answer.sentences)
+
+    def decision_dict(self) -> dict[str, Any] | None:
+        if self.decision is None:
+            return None
+        return {
+            "label": self.decision.label,
+            "text": self.decision_text or self.decision.text,
+            "text_en": self.decision.text,
+            "reasons_supported": self.reasons_supported,
+        }
 
     def to_dict(self) -> dict[str, Any]:
         ans = self.answer
+        head = f"{self.decision_text or self.decision.text}\n" if self.decision else ""
+        head_en = f"{self.decision.text}\n" if self.decision else ""
         return {
             "question": self.question,
-            "answer": ans.text,
+            "answer": head + ans.text,
+            "decision": self.decision_dict(),
             "language": self.language,
-            "answer_en": self.answer_en or ans.text,
+            "answer_en": head_en + (self.answer_en or ans.text),
             "sentences": [
                 {
                     "text": s.text,
@@ -210,24 +233,45 @@ class EvidenceEngine:
         drop_unsupported: bool = False,
         today: date | None = None,
         search_query: str | None = None,
+        form: str = "answer",
     ) -> EngineResult:
-        """Answer ``question`` with cited, verified sentences for the given athlete context."""
+        """Answer ``question`` with cited, verified sentences for the given athlete context.
+
+        ``form="decision"`` puts a decision line first (yes / no / yes but reduced, with
+        amounts); it carries no citation, the reasons after it are verified as usual.
+        """
         ctx = AthleteContext.from_dict(athlete, today)
         filters = make_filters(min_year, max_year, study_types)
         hints = ctx.hints() if use_hints else []
         # search_query: e.g. an English rewrite of an Italian question (the corpus is English)
         query = " ".join([search_query or question, *hints])
         hits = self.retrieve(query, filters, k)
-        draft = self.generator.write(question, hits, ctx.prompt_block())
+        draft = self.generator.write(question, hits, ctx.prompt_block(), form)
+        decision = None
+        if form == "decision":
+            decision, draft = parse_decision(draft)
         text, sentences = verify(draft, hits, self.judge, drop_unsupported)
         # Verification runs on the English text (same language as the abstracts); only the
         # sentences that survived are translated for the reader.
-        language, answer_en = question_language(question), ""
+        language, answer_en, decision_text = question_language(question), "", ""
         if language != "English" and self.translate is not None:
             kept = [s.text for s in sentences if s.supported is not False or not drop_unsupported]
-            answer_en, text = text, " ".join(translate_sentences(kept, language, self.translate))
+            extra = [decision.detail] if decision and decision.detail else []
+            out = translate_sentences(kept + extra, language, self.translate)
+            answer_en, text = text, " ".join(out[: len(kept)])
+            if decision and language == "Italian":
+                decision_text = _decision_italian(decision, out[len(kept) :])
         answer = EvidenceAnswer(text, sentences, hits, self.generator.name, self.judge.name)
-        return EngineResult(question, answer, filters, hints, language, answer_en)
+        return EngineResult(
+            question, answer, filters, hints, language, answer_en, decision, decision_text
+        )
+
+
+def _decision_italian(decision: Decision, detail: list[str]) -> str:
+    if decision.label == "unclear":
+        return "Decisione: non chiara."
+    head = f"Decisione: {DECISION_LABELS_IT[decision.label]}"
+    return f"{head}: {detail[0].rstrip('.')}." if detail else f"{head}."
 
 
 _ENGINE: EvidenceEngine | None = None

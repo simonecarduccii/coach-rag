@@ -302,27 +302,44 @@ class AthleteContext:
         }
 
     # -- what the engine uses ---------------------------------------------------------
-    def signals(self) -> list[str]:
-        """Readable findings from recognised fields (used in prompts and hints)."""
+    def signals(self, lang: str = "en") -> list[str]:
+        """Readable findings from recognised fields (``en`` for prompts and hints, ``it``
+        for the Italian report)."""
+        it = lang == "it"
         out: list[str] = []
         tsb = self.fitness().get("tsb")
         if tsb is not None and tsb <= -20:
-            out.append(f"high accumulated fatigue (TSB {tsb:g})")
+            out.append(
+                f"fatica accumulata alta (TSB {tsb:g})"
+                if it
+                else f"high accumulated fatigue (TSB {tsb:g})"
+            )
         ramp = number(_get(self.raw, "ramp"))
         if ramp is not None and ramp >= 6:
-            out.append(f"fast increase in training load (ramp rate {ramp:g})")
+            out.append(
+                f"carico in crescita rapida (ramp rate {ramp:g})"
+                if it
+                else f"fast increase in training load (ramp rate {ramp:g})"
+            )
         health = _get(self.raw, "health") or {}
         hrv = metric(health, "hrv")
         if "now" in hrv and hrv.get("baseline") and hrv["now"] < 0.9 * hrv["baseline"]:
-            out.append(f"HRV below baseline ({hrv['now']:g} vs {hrv['baseline']:g})")
+            now, base = hrv["now"], hrv["baseline"]
+            out.append(
+                f"HRV sotto la baseline ({now:g} contro {base:g})"
+                if it
+                else f"HRV below baseline ({now:g} vs {base:g})"
+            )
         rec = self.recovery()
         level = rec.get("level")
         if isinstance(level, str) and _norm(level) not in {"ok", "good", "buono"}:
             why = f": {', '.join(rec['reasons'])}" if rec.get("reasons") else ""
-            out.append(f"recovery level '{level}'{why}")
+            out.append(
+                f"livello di recupero '{level}'{why}" if it else f"recovery level '{level}'{why}"
+            )
         days = self.days_to_race()
         if days is not None and days <= 28:
-            out.append(f"goal race in {days} days")
+            out.append(f"gara obiettivo fra {days} giorni" if it else f"goal race in {days} days")
         return out
 
     def days_to_race(self) -> int | None:

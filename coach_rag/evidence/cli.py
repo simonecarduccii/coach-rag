@@ -20,6 +20,7 @@ from coach_rag import ollama
 from coach_rag.embeddings import make_embedder
 from coach_rag.evidence import evaluate as ev
 from coach_rag.evidence.answer import (
+    ExtractiveGenerator,
     GroundedGenerator,
     LexicalSupportJudge,
     LLMGenerator,
@@ -34,6 +35,7 @@ from coach_rag.evidence.coach import (
     coach,
     format_report,
     load_context,
+    rewrite_query,
 )
 from coach_rag.evidence.collect import EvalQuestion, load_evalset, make_collector
 from coach_rag.evidence.corpus import STUDY_TYPES, load_articles
@@ -66,7 +68,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="no Europe PMC calls: eval set from the reviews already in the reference cache",
     )
 
-    for name in ("index", "ask", "coach", "eval"):
+    for name in ("index", "ask", "coach", "eval", "eval-coach"):
         s = sub.add_parser(name)
         s.add_argument("--corpus", default=str(DEFAULT_CORPUS))
         s.add_argument("--index-dir", default=str(DEFAULT_INDEX))
@@ -101,6 +103,12 @@ def build_parser() -> argparse.ArgumentParser:
             )
             s.add_argument("--judge", choices=["auto", "llm", "lexical"], default="auto")
             s.add_argument("--json", action="store_true", help="print the JSON result")
+        if name == "eval-coach":
+            s.add_argument("--questions", default=str(EVAL_DIR / "coach_questions.json"))
+            s.add_argument("--out", default=str(EVAL_DIR / "coach_results.json"))
+            s.add_argument("--reranker", choices=["auto", "llm", "none"], default="auto")
+            s.add_argument("--judge", choices=["auto", "llm", "lexical"], default="auto")
+            s.add_argument("--limit", type=int, default=0, help="first N questions only")
         if name == "eval":
             s.add_argument("--evalset", default=str(EVALSET))
             s.add_argument("--split", choices=["dev", "test"], default="test")
@@ -182,6 +190,69 @@ def cmd_coach(args: argparse.Namespace) -> int:
         print(json.dumps(out, indent=2, ensure_ascii=False))
     else:
         print(format_report(result, context, query))
+    return 0
+
+
+def cmd_eval_coach(args: argparse.Namespace) -> int:
+    """Decision form vs plain answer on held-out coaching questions (invented contexts).
+
+    Same retrieval for every system and context (one search query per question, no
+    context hints, re-rank scores cached); answers are
+    judged in English, before any translation; nothing is dropped so all claims count.
+    """
+    questions, contexts = ev.load_coach_questions(args.questions, REPO_ROOT)
+    if args.limit:
+        questions = questions[: args.limit]
+    engine = EvidenceEngine.load(
+        args.corpus, args.index_dir, args.embedder, args.reranker, "extractive", args.judge
+    )
+    engine.translate = None
+    use_llm = ollama.is_available(ollama.LLM_MODEL)
+    queries: dict[str, str] = {}
+
+    def run(generator: Any, form: str) -> Any:
+        def answer(question: str, data: dict[str, Any]) -> Any:
+            if question not in queries:
+                queries[question] = rewrite_query(question, []) if use_llm else question
+            engine.generator = generator
+            result, _ = coach(
+                engine,
+                question,
+                CoachContext(data, "example", ""),
+                rewrite=lambda q, s: queries[q],
+                drop_unsupported=False,
+                use_hints=False,  # same retrieval for every context and system
+                form=form,
+            )
+            return result
+
+        return answer
+
+    plan: list[tuple[str, Any, str]] = [("extractive (no LLM)", ExtractiveGenerator(), "answer")]
+    if use_llm:
+        plan = [
+            ("free LLM, decision form", LLMGenerator(), "decision"),
+            ("grounded, decision form", GroundedGenerator(), "decision"),
+            ("grounded, answer form", GroundedGenerator(), "answer"),
+        ]
+    rows = [
+        ev.evaluate_coach_form(run(gen, form), questions, contexts, name).summary()
+        for name, gen, form in plan
+    ]
+    out = {
+        "questions": len(questions),
+        "contexts": list(contexts),
+        "judge": engine.judge.name,
+        "search_queries": queries,
+        "rows": rows,
+    }
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.out).write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
+    cols = ["config", "answers", "cited_sentences", "faithfulness", "answers_with_support"]
+    print(ev.markdown_table(rows, [*cols, "decision_unclear_rate"]))
+    for r in rows:
+        if "decisions" in r:
+            print(r["config"], r["decisions"])
     return 0
 
 
@@ -349,6 +420,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_ask(args)
         if args.command == "coach":
             return cmd_coach(args)
+        if args.command == "eval-coach":
+            return cmd_eval_coach(args)
         return cmd_eval(args)
     except FileNotFoundError as exc:
         print(f"error: {exc}", file=sys.stderr)

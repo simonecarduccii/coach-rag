@@ -209,7 +209,58 @@ def verify(
 class Generator(Protocol):
     name: str
 
-    def write(self, question: str, hits: Sequence[EvidenceHit], athlete: str) -> str: ...
+    def write(
+        self, question: str, hits: Sequence[EvidenceHit], athlete: str, form: str = "answer"
+    ) -> str: ...
+
+
+# form="decision": the coach answers the athlete's question first, then gives the reasons.
+DECISION_RULES = """- Start with ONE line that answers the question, then a line break:
+  "Decision: Yes." or "Decision: No." or "Decision: Yes, but reduced: <what to do instead,
+  with concrete amounts such as km, minutes or intensity, based on the athlete context>."
+  No ids on this line. Weigh the athlete's signals (fatigue, HRV, recovery, races) and the
+  evidence; when signals point to poor recovery, do not answer a plain "Yes".
+- Then the reasons, following the rules below.
+"""
+
+DECISION_LABELS = {"yes": "Yes", "no": "No", "reduced": "Yes, but reduced"}
+DECISION_LABELS_IT = {"yes": "Sì", "no": "No", "reduced": "Sì, ma ridotto"}
+_DECISION = re.compile(
+    r"^\W*decision\W*:?\s*(yes,?\s*but\s*reduced|yes|no)\b[\s.,:;\-\u2014]*(.*)$",
+    re.IGNORECASE,
+)
+
+
+@dataclass
+class Decision:
+    label: str  # yes | no | reduced | unclear
+    detail: str = ""  # what to do, e.g. "20 km easy instead of 30 km"
+
+    @property
+    def text(self) -> str:
+        if self.label == "unclear":
+            return "Decision: unclear."
+        head = f"Decision: {DECISION_LABELS[self.label]}"
+        return f"{head}: {self.detail}." if self.detail else f"{head}."
+
+
+def parse_decision(draft: str) -> tuple[Decision, str]:
+    """Split a decision-form draft into its decision line and the reasons that follow."""
+    lines = draft.strip().splitlines()
+    for i, line in enumerate(lines[:3]):
+        m = _DECISION.match(line.strip())
+        if not m:
+            continue
+        word = re.sub(r"\W+", " ", m.group(1).lower()).strip()
+        label = "reduced" if "reduced" in word else word
+        detail = m.group(2).strip()
+        rest = lines[i + 1 :]
+        if cited_pmids(detail):  # the model ran the reasons onto the decision line
+            first, _, tail = detail.partition(". ")
+            detail, rest = first, [tail, *rest]
+        detail = detail.rstrip(".").strip()
+        return Decision(label, detail), "\n".join(rest).strip()
+    return Decision("unclear"), draft.strip()
 
 
 ANSWER_PROMPT = """You are an evidence-based assistant for an endurance-running coach.
@@ -260,12 +311,16 @@ class LLMGenerator:
         )
         self.name = f"llm-{model}"
 
-    def write(self, question: str, hits: Sequence[EvidenceHit], athlete: str) -> str:
+    def write(
+        self, question: str, hits: Sequence[EvidenceHit], athlete: str, form: str = "answer"
+    ) -> str:
         prompt = ANSWER_PROMPT.format(
             context=format_context(hits[: self.max_context]) or "(no studies found)",
             athlete=athlete or "(none)",
             question=question,
         )
+        if form == "decision":
+            prompt = prompt.replace("Rules:\n", "Rules:\n" + DECISION_RULES, 1)
         return self._complete(prompt).strip()
 
 
@@ -286,7 +341,9 @@ class ExtractiveGenerator:
     def __init__(self, max_items: int = 4) -> None:
         self.max_items = max_items
 
-    def write(self, question: str, hits: Sequence[EvidenceHit], athlete: str) -> str:
+    def write(
+        self, question: str, hits: Sequence[EvidenceHit], athlete: str, form: str = "answer"
+    ) -> str:
         if not hits:
             return "No study in the corpus matches this question."
         out = []
@@ -464,7 +521,9 @@ class GroundedGenerator:
         self.name = f"grounded-{model}"
         self.last_evidence: list[EvidenceSentence] = []
 
-    def write(self, question: str, hits: Sequence[EvidenceHit], athlete: str) -> str:
+    def write(
+        self, question: str, hits: Sequence[EvidenceHit], athlete: str, form: str = "answer"
+    ) -> str:
         evidence = select_evidence(
             question, hits[: self.max_context], self.per_study, self.max_items
         )
@@ -476,13 +535,12 @@ class GroundedGenerator:
             f"[{e.eid}] ({years[e.pmid].year or 'n.d.'}, {years[e.pmid].study_type}) {e.text}"
             for e in evidence
         )
-        raw = self._complete(
-            GROUNDED_PROMPT.format(
-                evidence=block,
-                athlete=athlete or "(none)",
-                question=question,
-            )
-        ).strip()
+        prompt = GROUNDED_PROMPT.format(
+            evidence=block, athlete=athlete or "(none)", question=question
+        )
+        if form == "decision":
+            prompt = prompt.replace("6 short sentences.\n", "6 short sentences.\n" + DECISION_RULES)
+        raw = self._complete(prompt).strip()
         return map_evidence_ids(raw, evidence)
 
 

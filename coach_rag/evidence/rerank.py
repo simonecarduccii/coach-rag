@@ -112,6 +112,7 @@ class LLMReranker:
         head, tail = hits[: self.depth], hits[self.depth :]
         with ThreadPoolExecutor(max_workers=max(1, self.workers)) as pool:
             logits = list(pool.map(lambda h: self.llm_score(question, h), head))
+        self.cache.save()  # scores are expensive: keep them even if the run is interrupted
         rescored = []
         for rank, (hit, logit) in enumerate(zip(head, logits, strict=True), start=1):
             score = logit - self.weight * math.log(rank)

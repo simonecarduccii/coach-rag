@@ -1,0 +1,33 @@
+{
+  "_note": "Held-out coaching questions for the decision-form faithfulness check. Written once, never used for tuning. Contexts are invented (no real athlete data).",
+  "questions": [
+    "Con il mio HRV sotto la baseline, faccio il lungo di domenica?",
+    "Posso fare le ripetute domani?",
+    "Devo fare scarico questa settimana prima della maratona?",
+    "Ho dormito male, faccio comunque l'allenamento di qualità?",
+    "Posso aumentare il chilometraggio settimanale del 15%?",
+    "Faccio un lungo di 32 km a tre settimane dalla maratona?",
+    "Posso correre con i dolori muscolari della gara di ieri?",
+    "Conviene fare allenamento di forza due volte a settimana?",
+    "Faccio una doppia seduta domani?",
+    "Posso fare un test sui 10 km questo weekend?",
+    "Devo prendere un giorno di riposo in più questa settimana?",
+    "Faccio il medio a ritmo maratona giovedì?"
+  ],
+  "contexts": {
+    "affaticato": {"file": "examples/athlete_context.json"},
+    "fresco": {
+      "file": "examples/athlete_context.json",
+      "override": {
+        "fitness": {"CTL": 58.0, "ATL": 52.0, "TSB": 6.0},
+        "health": {
+          "HRV": {"value": 64, "baseline_28d": 62, "min_7d": 59},
+          "resting_hr": {"value": 45, "baseline_28d": 46},
+          "sleep": {"hours": 7.6, "baseline_28d": 7.3}
+        },
+        "ramp_rate": {"value": 3.0, "date": "2027-03-19"},
+        "recovery": {"level": "ok", "reasons": []}
+      }
+    }
+  }
+}

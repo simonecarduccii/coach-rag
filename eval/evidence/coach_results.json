@@ -1,0 +1,87 @@
+{
+  "questions": 12,
+  "contexts": [
+    "affaticato",
+    "fresco"
+  ],
+  "judge": "llm-qwen3:8b",
+  "search_queries": {
+    "Con il mio HRV sotto la baseline, faccio il lungo di domenica?": "Low HRV below baseline, is Sunday long run safe?",
+    "Posso fare le ripetute domani?": "Can I do sprints tomorrow?",
+    "Devo fare scarico questa settimana prima della maratona?": "Should I do a taper this week before the marathon?",
+    "Ho dormito male, faccio comunque l'allenamento di qualità?": "Can I perform quality training after a poor night's sleep?",
+    "Posso aumentare il chilometraggio settimanale del 15%?": "Can increasing weekly mileage by 15% improve running performance?",
+    "Faccio un lungo di 32 km a tre settimane dalla maratona?": "Long run 32 km training effect marathon performance",
+    "Posso correre con i dolori muscolari della gara di ieri?": "Can I run with muscle pain from yesterday's race?",
+    "Conviene fare allenamento di forza due volte a settimana?": "Strength training twice weekly: benefits and recommendations",
+    "Faccio una doppia seduta domani?": "Running session scheduling for optimal performance",
+    "Posso fare un test sui 10 km questo weekend?": "Can a 10 km test be done this weekend?",
+    "Devo prendere un giorno di riposo in più questa settimana?": "Should I take an extra day off this week?",
+    "Faccio il medio a ritmo maratona giovedì?": "Running at marathon pace during moderate intensity training effectiveness"
+  },
+  "rows": [
+    {
+      "config": "free LLM, decision form",
+      "answers": 24,
+      "sentences": 95,
+      "cited_sentences": 58,
+      "faithfulness": 0.3621,
+      "faithfulness_lexical": null,
+      "citation_coverage": 0.8169,
+      "invalid_citation_rate": 0.0,
+      "answers_with_support": 16,
+      "decisions": {
+        "affaticato": {
+          "yes": 1,
+          "no": 10,
+          "reduced": 1,
+          "unclear": 0
+        },
+        "fresco": {
+          "yes": 2,
+          "no": 5,
+          "reduced": 5,
+          "unclear": 0
+        }
+      },
+      "decision_unclear_rate": 0.0
+    },
+    {
+      "config": "grounded, decision form",
+      "answers": 24,
+      "sentences": 89,
+      "cited_sentences": 46,
+      "faithfulness": 0.8478,
+      "faithfulness_lexical": null,
+      "citation_coverage": 0.7077,
+      "invalid_citation_rate": 0.0,
+      "answers_with_support": 19,
+      "decisions": {
+        "affaticato": {
+          "yes": 1,
+          "no": 9,
+          "reduced": 2,
+          "unclear": 0
+        },
+        "fresco": {
+          "yes": 1,
+          "no": 8,
+          "reduced": 3,
+          "unclear": 0
+        }
+      },
+      "decision_unclear_rate": 0.0
+    },
+    {
+      "config": "grounded, answer form",
+      "answers": 24,
+      "sentences": 83,
+      "cited_sentences": 59,
+      "faithfulness": 0.8983,
+      "faithfulness_lexical": null,
+      "citation_coverage": 0.9833,
+      "invalid_citation_rate": 0.0,
+      "answers_with_support": 24
+    }
+  ]
+}

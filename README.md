@@ -51,7 +51,7 @@ flowchart LR
     B --> F[Reciprocal Rank Fusion]
     V --> F
     F --> R[Re-rank top N<br/>qwen3:8b yes/no log-odds]
-    R --> G[Answer with PMID citations<br/>qwen3:8b, thinking off]
+    R --> G[Quote abstract sentences, rephrase<br/>with PMID citations, qwen3:8b]
     A[Athlete context dict<br/>adapter, optional keys] --> G
     G --> C[Support check per cited sentence<br/>qwen3:8b entailment / lexical]
     C --> O[JSON: sentences + verdicts + sources]
@@ -64,8 +64,9 @@ flowchart LR
 | `collect.py` | Download pipeline, eval-set construction (objective extraction, gold filtering, seeded split) |
 | `search.py` | `EvidenceIndex`: BM25 + vectors, RRF, filters on year range / study type / excluded PMIDs |
 | `rerank.py` | `LLMReranker`: pointwise yes/no relevance from token log-probabilities, parallel, cached |
-| `answer.py` | Generators (LLM / extractive), citation parsing, `verify()` with `LLMSupportJudge` or `LexicalSupportJudge` |
-| `athlete.py` | Adapter for the coach's athlete dict (all keys optional) |
+| `answer.py` | Generators (grounded extract-then-rephrase / free LLM / extractive), decision form, citation parsing, `verify()` with `LLMSupportJudge` or `LexicalSupportJudge`, translation of verified sentences |
+| `athlete.py` | Adapter for the coach's athlete dict (all keys optional), signals in English and Italian |
+| `coach.py` | Daily command: local Running Coach context, query rewrite, Italian report |
 | `engine.py` | `EvidenceEngine` and `ask()`: the interface for Running Coach |
 | `evaluate.py`, `cli.py` | Metrics, dev tuning, paired bootstrap, faithfulness; `python -m coach_rag.evidence` |
 
@@ -105,6 +106,35 @@ payload = result.to_dict()
 ```
 
 CLI equivalent: `python -m coach_rag.evidence ask "..." --athlete ctx.json --json`.
+
+### Daily use: `coach`
+
+```bash
+python -m coach_rag.evidence coach --question "Con il mio HRV sotto la baseline, faccio il lungo di domenica?"
+```
+
+Step-by-step guide in Italian with a worked example: [`docs/PROVA.md`](docs/PROVA.md).
+
+- **Context**: `GET http://127.0.0.1:<port>/api/data` from the local Running Coach server
+  (`--port`, default 8765). Only loopback hosts are accepted and the response stays in
+  memory. If the server does not answer, the invented
+  `examples/athlete_context.json` is used and the output says so (`--example` forces it).
+- **Search query**: the (Italian) question is rewritten by qwen3:8b into a short English
+  PubMed-style query; the corpus is English.
+- **Decision first**: the answer opens with `Decisione: Sì | No | Sì, ma ridotto: <what
+  and how much>`, then the reasons: the athlete's signals (in Italian) and the cited
+  findings. The decision line carries no citation; the findings after it are verified one
+  by one and unsupported ones are dropped. If none survives, the output says that the
+  decision rests on the athlete's signals only.
+- **Extract, then rephrase** (`GroundedGenerator`): from each retrieved study, 1-2
+  results/conclusion sentences are quoted with ids `E1…En`; the LLM may only restate those
+  and cites the ids, which are mapped back to PMIDs. A cited sentence can therefore only
+  point at the abstract it was built from.
+- **Verify in English, then translate**: the judge compares English with English
+  (cross-lingual judging was unreliable); only the sentences that survived are translated,
+  with their `[PMID:…]` kept (a translation that loses a citation is discarded).
+- `--json` returns the same contract as `ask()` plus `decision {label, text, text_en,
+  reasons_supported}`, `context_source` and `search_query`.
 
 The athlete context is a dict whose fields change over time, so the engine does not bind
 to them (`athlete.py`): keys are matched case-insensitively with Italian/English aliases,
@@ -183,6 +213,37 @@ What the numbers say:
   why the check exists: unsupported sentences come back with `supported: false`
   (`--drop-unsupported` removes them). The lexical judge is far more lenient (0.85) and
   cannot see negations or number swaps, so treat the two as a range.
+
+### Decision form on coaching questions
+
+`make evidence-coach-eval` (2026-12-11, full corpus of 17,456 abstracts): 12 held-out
+coaching questions in Italian ([`eval/evidence/coach_questions.json`](eval/evidence/coach_questions.json),
+written once, never used for tuning), each asked with two **invented** athlete contexts
+("affaticato": HRV below baseline, TSB −23; "fresco": HRV at baseline, TSB +6) = 24 answers
+per system. Every system gets the same retrieval (one English query per question, hybrid +
+re-rank, top 6); answers are judged in English by qwen3:8b, before translation, with
+nothing dropped. Numbers: [`eval/evidence/coach_results.json`](eval/evidence/coach_results.json).
+
+| System (24 answers) | Cited sentences | Faithfulness | Sentences with a citation | Answers with ≥ 1 supported reason |
+|---|---|---|---|---|
+| Free LLM, decision form (baseline) | 58 | 0.36 | 0.82 | 16 |
+| **Extract-then-rephrase, decision form** | 46 | **0.85** | 0.71 | 19 |
+| Extract-then-rephrase, plain answer | 59 | 0.90 | 0.98 | 24 |
+
+- Building each sentence from quoted abstract sentences more than doubles faithfulness
+  (0.36 → 0.85) in the decision form; with `drop_unsupported` (the default for `coach`)
+  the remaining unsupported sentences are removed before the user sees them.
+- Asking for a decision costs a little: fewer cited reasons (46 vs 59), and in 5 of 24
+  answers no cited reason survives; the report then says that the decision rests on
+  the athlete's signals only.
+- Every answer had a parseable decision. Decisions per context (yes / no / reduced):
+  free LLM 1/10/1 tired, 2/5/5 fresh; extract-then-rephrase 1/9/2 tired, 1/8/3 fresh.
+  These counts are descriptive, not a quality score: "No" is the right answer to
+  "Devo prendere un giorno di riposo in più?" for a fresh athlete. Spot checks also found
+  debatable ones (strength training twice a week: "No"). Whether the decision itself is
+  right is **not** measured: that needs a coach's labels.
+- Some search rewrites drift ("ripetute" became "sprints"); retrieval quality of the
+  rewritten queries is not measured separately.
 
 ## Limitations
 

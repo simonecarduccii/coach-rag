@@ -119,18 +119,33 @@ def coach(
     query = (rewrite or rewrite_query)(question, ctx.signals())
     ask_kwargs.setdefault("drop_unsupported", True)
     ask_kwargs.setdefault("use_hints", True)
+    ask_kwargs.setdefault("form", "decision")
     result = engine.ask(question, context.data, search_query=query, **ask_kwargs)
     return result, query
 
 
 def format_report(result: EngineResult, context: CoachContext, query: str) -> str:
-    """Terminal output in Italian: advice, why (signals), verified sentences, sources."""
+    """Terminal output in Italian: decision first, then the reasons (athlete signals and
+    verified, cited findings), then the sources."""
     d = result.to_dict()
     ctx = AthleteContext.from_dict(context.data)
     lines = [f"Domanda: {d['question']}", f"Contesto: {context.note}", f"Ricerca: {query}", ""]
-    signals = ctx.signals()
-    lines.append("Segnali dell'atleta: " + ("; ".join(signals) if signals else "nessuno rilevante"))
-    lines += ["", "Consiglio:", d["answer"] or "(nessuna frase supportata dagli studi trovati)", ""]
+    reasons = result.answer.text or "(nessuna frase supportata dagli studi trovati)"
+    if d["decision"]:
+        lines += [d["decision"]["text"], "", "Motivi:"]
+    else:
+        lines.append("Consiglio:")
+    signals = ctx.signals("it")
+    lines.append(
+        "- Segnali dell'atleta: " + ("; ".join(signals) if signals else "nessuno rilevante")
+    )
+    lines.append(f"- Dagli studi: {reasons}")
+    if d["decision"] and not d["decision"]["reasons_supported"]:
+        lines.append(
+            "- Attenzione: nessuna frase citata è confermata dagli abstract; la decisione "
+            "si basa solo sui segnali dell'atleta."
+        )
+    lines.append("")
     dropped = [s for s in d["sentences"] if s["supported"] is False]
     if dropped:
         lines.append(f"Frasi scartate perché non supportate dall'abstract citato: {len(dropped)}")

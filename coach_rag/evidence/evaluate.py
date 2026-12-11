@@ -8,14 +8,17 @@ reports ``test`` only.
 
 from __future__ import annotations
 
+import json
 import random
 import statistics
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from coach_rag.evidence.answer import (
+    DECISION_LABELS,
     EvidenceAnswer,
     Generator,
     LexicalSupportJudge,
@@ -280,3 +283,62 @@ def judge_calibration(
         "true_negative_rate": round(tn / k, 3) if k else None,
         "accuracy": round((tp + tn) / (2 * k), 3) if k else None,
     }
+
+
+# --- decision form on coaching questions -------------------------------------------------
+
+
+def load_coach_questions(
+    path: str | Path, root: str | Path
+) -> tuple[list[str], dict[str, dict[str, Any]]]:
+    """Questions and named (invented) athlete contexts; ``override`` replaces top-level keys."""
+    spec = json.loads(Path(path).read_text())
+    contexts: dict[str, dict[str, Any]] = {}
+    for name, c in spec["contexts"].items():
+        data = json.loads((Path(root) / c["file"]).read_text()) if c.get("file") else {}
+        data.update(c.get("override", {}))
+        contexts[name] = data
+    return list(spec["questions"]), contexts
+
+
+@dataclass
+class CoachFormResult:
+    """Faithfulness of the reasons plus what was decided, per athlete context."""
+
+    name: str
+    faith: FaithfulnessResult
+    decisions: list[tuple[str, str]] = field(default_factory=list)  # (context, label)
+
+    def summary(self) -> dict[str, Any]:
+        out = self.faith.summary()
+        if self.decisions:
+            labels = [*DECISION_LABELS, "unclear"]
+            out["decisions"] = {
+                ctx: {lab: sum(c == ctx and x == lab for c, x in self.decisions) for lab in labels}
+                for ctx in dict.fromkeys(c for c, _ in self.decisions)
+            }
+            unclear = sum(x == "unclear" for _, x in self.decisions)
+            out["decision_unclear_rate"] = round(unclear / len(self.decisions), 4)
+        return out
+
+
+def evaluate_coach_form(
+    answer: Callable[[str, dict[str, Any]], Any],
+    questions: Sequence[str],
+    contexts: dict[str, dict[str, Any]],
+    name: str,
+    log: Log = print,
+) -> CoachFormResult:
+    """Run ``answer(question, context) -> EngineResult`` on every question x context."""
+    res = CoachFormResult(name, FaithfulnessResult(name))
+    n, i = len(questions) * len(contexts), 0
+    for ctx_name, data in contexts.items():
+        for q in questions:
+            r = answer(q, data)
+            res.faith.answers.append(r.answer)
+            if r.decision is not None:
+                res.decisions.append((ctx_name, r.decision.label))
+            i += 1
+            log(f"  coach {name}: {i}/{n}")
+    log(f"{name}: {res.summary()}")
+    return res

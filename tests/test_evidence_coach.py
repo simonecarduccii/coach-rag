@@ -20,6 +20,7 @@ from coach_rag.evidence import cli
 from coach_rag.evidence import coach as ch
 from coach_rag.evidence import engine as eng
 from coach_rag.evidence import evaluate as ev
+from coach_rag.evidence.athlete import AthleteContext
 from coach_rag.evidence.corpus import Article, save_articles
 from coach_rag.evidence.search import EvidenceHit, EvidenceIndex
 
@@ -212,7 +213,9 @@ def test_coach_and_report(articles):
     assert "Contesto: ESEMPIO" in report and "Ricerca: taper running" in report
     assert "Frasi scartate perché non supportate dall'abstract citato: 2" in report
     assert "Fonti:" in report and "pubmed.ncbi.nlm.nih.gov" in report
-    assert "HRV below baseline" in report
+    assert "HRV sotto la baseline (51 contro 62)" in report and "below" not in report
+    assert "Decision: unclear." in report.splitlines()[4]  # fake generator gave no decision
+    assert "Attenzione: nessuna frase citata" in report
     empty = ch.CoachContext({}, "example", "vuoto")
     e.generator = ans.GroundedGenerator(complete=lambda p: "Nothing useful [E9].")
     result, _ = ch.coach(e, "Faccio il taper?", empty, rewrite=lambda q, s: q)
@@ -298,3 +301,166 @@ def test_resolve_corpus_falls_back_to_quick(tmp_path, monkeypatch):
     assert eng.resolve_corpus(missing, quick) == quick
     other = tmp_path / "other.jsonl"
     assert eng.resolve_corpus(other, quick) == other
+
+
+@pytest.mark.parametrize(
+    ("draft", "label", "detail", "rest"),
+    [
+        ("Decision: No.\nRest helps [E1].", "no", "", "Rest helps [E1]."),
+        ("**Decision:** Yes\nGo [E1].", "yes", "", "Go [E1]."),
+        (
+            "Decision: Yes, but reduced: 20 km easy instead of 30 km.\nWhy [E2].",
+            "reduced",
+            "20 km easy instead of 30 km",
+            "Why [E2].",
+        ),
+        (
+            "Decision: Yes but reduced \u2014 run 60 min. Studies agree [PMID:1000001].",
+            "reduced",
+            "run 60 min",
+            "Studies agree [PMID:1000001].",
+        ),
+        ("Tapers help [E1].", "unclear", "", "Tapers help [E1]."),
+    ],
+)
+def test_parse_decision(draft, label, detail, rest):
+    decision, body = ans.parse_decision(draft)
+    assert (decision.label, decision.detail, body) == (label, detail, rest)
+
+
+def test_decision_text():
+    assert ans.Decision("no").text == "Decision: No."
+    assert ans.Decision("reduced", "20 km").text == "Decision: Yes, but reduced: 20 km."
+    assert ans.Decision("unclear").text == "Decision: unclear."
+
+
+def test_generators_add_decision_rules(articles):
+    prompts: list[str] = []
+    hits = [EvidenceHit(a, 1.0) for a in articles[:2]]
+    for gen in (
+        ans.LLMGenerator(complete=lambda p: prompts.append(p) or "x"),
+        ans.GroundedGenerator(complete=lambda p: prompts.append(p) or "x"),
+    ):
+        gen.write("Should I run?", hits, "Signals: tired", form="decision")
+        gen.write("Should I run?", hits, "Signals: tired")
+    assert ["Decision: Yes, but reduced" in p for p in prompts] == [True, False, True, False]
+    assert ans.ExtractiveGenerator().write("q", hits, "", form="decision").endswith("].")
+
+
+def _decision_engine(articles, translate=None) -> eng.EvidenceEngine:
+    e = _engine(articles, translate)
+    e.generator = ans.GroundedGenerator(
+        complete=lambda p: (
+            "Decision: Yes, but reduced: 20 km easy instead of 30 km.\n"
+            "A two-week taper with reduced volume improves 10-km performance [E1]. "
+            "Tapering doubles marathon speed by 80% [E1]. For this athlete: go easy."
+        )
+    )
+    return e
+
+
+def test_engine_decision_form_english(articles):
+    res = _decision_engine(articles).ask(
+        "Should I do my long run?",
+        FAKE,
+        drop_unsupported=True,
+        search_query="taper performance",
+        form="decision",
+    )
+    d = res.to_dict()
+    assert d["decision"] == {
+        "label": "reduced",
+        "text": "Decision: Yes, but reduced: 20 km easy instead of 30 km.",
+        "text_en": "Decision: Yes, but reduced: 20 km easy instead of 30 km.",
+        "reasons_supported": True,
+    }
+    assert d["answer"].startswith("Decision: Yes, but reduced") and "doubles" not in d["answer"]
+    # the decision line is not a cited sentence: faithfulness covers the reasons only
+    assert all(not s["text"].startswith("Decision") for s in d["sentences"])
+    plain = _engine(articles).ask("Should I?", FAKE).to_dict()
+    assert plain["decision"] is None
+
+
+def test_engine_decision_form_italian(articles):
+    seen: list[str] = []
+
+    def translate(prompt: str) -> str:
+        seen.append(prompt)
+        return (
+            "1. Un taper di due settimane migliora i 10 km [PMID:1000001].\n"
+            "2. Per questo atleta: piano.\n"
+            "3. 20 km facili invece di 30 km."
+        )
+
+    res = _decision_engine(articles, translate).ask(
+        "Faccio il lungo di domenica?",
+        FAKE,
+        drop_unsupported=True,
+        search_query="taper performance",
+        form="decision",
+    )
+    d = res.to_dict()
+    assert d["decision"]["text"] == "Decisione: Sì, ma ridotto: 20 km facili invece di 30 km."
+    assert d["answer"].splitlines()[0] == d["decision"]["text"]
+    assert d["answer_en"].startswith("Decision: Yes, but reduced")
+    assert "20 km easy" in seen[0]
+    assert eng._decision_italian(ans.Decision("no"), []) == "Decisione: No."
+    assert eng._decision_italian(ans.Decision("unclear"), []) == "Decisione: non chiara."
+
+
+def test_signals_in_italian():
+    ctx = AthleteContext.from_dict(json.loads(ch.EXAMPLE_CONTEXT.read_text()))
+    assert len(ctx.signals("it")) == len(ctx.signals())
+    joined = "; ".join(ctx.signals("it"))
+    for word in ("fatica", "sotto la baseline", "recupero", "gara obiettivo"):
+        assert word in joined
+
+
+def test_load_coach_questions_and_form_summary(tmp_path, articles):
+    questions, contexts = ev.load_coach_questions(
+        eng.REPO_ROOT / "eval" / "evidence" / "coach_questions.json", eng.REPO_ROOT
+    )
+    assert len(questions) >= 10 and set(contexts) == {"affaticato", "fresco"}
+    assert contexts["fresco"]["recovery"]["level"] == "ok"
+    assert contexts["affaticato"]["recovery"]["level"] != "ok"
+
+    e = _decision_engine(articles)
+
+    def answer(q, data):
+        return e.ask(q, data, search_query="taper performance", form="decision")
+
+    res = ev.evaluate_coach_form(answer, ["a", "b"], {"x": FAKE, "y": {}}, "t", log=lambda m: None)
+    summary = res.summary()
+    assert summary["answers"] == 4 and summary["decision_unclear_rate"] == 0.0
+    assert summary["decisions"]["x"]["reduced"] == 2 and summary["decisions"]["y"]["no"] == 0
+    plain = ev.CoachFormResult("p", ev.FaithfulnessResult("p")).summary()
+    assert "decisions" not in plain
+
+
+def test_cli_eval_coach_offline(tmp_path, articles, capsys, monkeypatch):
+    save_articles(articles, tmp_path / "c.jsonl")
+    monkeypatch.setattr(ollama, "is_available", lambda *a, **k: False)
+    out = tmp_path / "coach_results.json"
+    code = cli.main(
+        [
+            "eval-coach",
+            "--corpus",
+            str(tmp_path / "c.jsonl"),
+            "--index-dir",
+            str(tmp_path / "i"),
+            "--embedder",
+            "hash",
+            "--reranker",
+            "none",
+            "--judge",
+            "lexical",
+            "--limit",
+            "2",
+            "--out",
+            str(out),
+        ]
+    )
+    assert code == 0
+    data = json.loads(out.read_text())
+    assert data["questions"] == 2 and data["rows"][0]["answers"] == 4
+    assert "faithfulness" in capsys.readouterr().out
