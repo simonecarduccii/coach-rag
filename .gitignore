@@ -1,5 +1,9 @@
 index/
 data/real/
+# Downloaded PubMed/Europe PMC data and everything derived from it (re-create with
+# `make corpus`): abstracts, eval questions, reference cache.
+data/pubmed/
+data/pubmed-quick/
 runs/
 .venv/
 __pycache__/

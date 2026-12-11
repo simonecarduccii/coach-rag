@@ -1,0 +1,294 @@
+"""``python -m coach_rag.evidence`` - fetch, index, ask, eval.
+
+fetch   download corpus + eval set from PubMed / Europe PMC (``--from-snapshot`` to
+        re-download exactly the committed PMID lists)
+index   embed the corpus (cached in index/evidence/)
+ask     answer a question with verified PMID citations (``--athlete ctx.json``)
+eval    tune on dev (once), report on test: Recall@10, MRR, nDCG@10, faithfulness
+"""
+
+from __future__ import annotations
+
+import argparse
+import functools
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from coach_rag import ollama
+from coach_rag.embeddings import make_embedder
+from coach_rag.evidence import evaluate as ev
+from coach_rag.evidence.answer import LLMGenerator, LLMSupportJudge, make_generator, make_judge
+from coach_rag.evidence.collect import EvalQuestion, load_evalset, make_collector
+from coach_rag.evidence.corpus import STUDY_TYPES, load_articles
+from coach_rag.evidence.engine import (
+    DEFAULT_CORPUS,
+    DEFAULT_INDEX,
+    REPO_ROOT,
+    EvidenceEngine,
+    Settings,
+)
+from coach_rag.evidence.http import HttpError
+from coach_rag.evidence.rerank import LLMReranker, ScoreCache, make_reranker
+from coach_rag.evidence.search import EvidenceHit, EvidenceIndex
+from coach_rag.ollama import OllamaError
+
+EVAL_DIR = REPO_ROOT / "eval" / "evidence"
+EVALSET = REPO_ROOT / "data" / "pubmed" / "evalset.jsonl"
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="coach_rag.evidence", description=__doc__.split("\n")[0])
+    sub = p.add_subparsers(dest="command", required=True)
+
+    f = sub.add_parser("fetch", help="download corpus and eval set (PubMed, Europe PMC)")
+    f.add_argument("--from-snapshot", action="store_true")
+    f.add_argument("--max-reviews", type=int, default=260)
+    f.add_argument(
+        "--quick",
+        action="store_true",
+        help="no Europe PMC calls: eval set from the reviews already in the reference cache",
+    )
+
+    for name in ("index", "ask", "eval"):
+        s = sub.add_parser(name)
+        s.add_argument("--corpus", default=str(DEFAULT_CORPUS))
+        s.add_argument("--index-dir", default=str(DEFAULT_INDEX))
+        s.add_argument("--embedder", choices=["auto", "ollama", "hash"], default="auto")
+        if name == "ask":
+            s.add_argument("question")
+            s.add_argument("--athlete", help="JSON file with the athlete context (dict)")
+            s.add_argument("--min-year", type=int)
+            s.add_argument("--max-year", type=int)
+            s.add_argument("--study-type", action="append", choices=STUDY_TYPES)
+            s.add_argument("-k", type=int, default=None)
+            s.add_argument("--hints", action="store_true", help="expand search with athlete hints")
+            s.add_argument("--drop-unsupported", action="store_true")
+            s.add_argument("--reranker", choices=["auto", "llm", "none"], default="auto")
+            s.add_argument("--generator", choices=["auto", "llm", "extractive"], default="auto")
+            s.add_argument("--judge", choices=["auto", "llm", "lexical"], default="auto")
+            s.add_argument("--json", action="store_true", help="print the JSON result")
+        if name == "eval":
+            s.add_argument("--evalset", default=str(EVALSET))
+            s.add_argument("--split", choices=["dev", "test"], default="test")
+            s.add_argument("--tune", action="store_true", help="re-run the dev grid search")
+            s.add_argument("--no-rerank", action="store_true")
+            s.add_argument(
+                "--faithfulness",
+                type=int,
+                default=0,
+                metavar="N",
+                help="also judge cited answers for N test questions",
+            )
+            s.add_argument("--out", default=str(EVAL_DIR / "results.json"))
+            s.add_argument(
+                "--tuned",
+                default=str(EVAL_DIR / "tuned.json"),
+                help="where dev-tuned settings are read/written",
+            )
+    return p
+
+
+def _engine(args: argparse.Namespace) -> EvidenceEngine:
+    return EvidenceEngine.load(
+        args.corpus, args.index_dir, args.embedder, args.reranker, args.generator, args.judge
+    )
+
+
+def cmd_ask(args: argparse.Namespace) -> int:
+    athlete: dict[str, Any] = {}
+    if args.athlete:
+        athlete = json.loads(Path(args.athlete).read_text())
+    engine = _engine(args)
+    res = engine.ask(
+        args.question,
+        athlete,
+        min_year=args.min_year,
+        max_year=args.max_year,
+        study_types=args.study_type,
+        k=args.k,
+        use_hints=args.hints,
+        drop_unsupported=args.drop_unsupported,
+    ).to_dict()
+    if args.json:
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+    print(f"Q: {res['question']}\n")
+    for s in res["sentences"]:
+        mark = {True: "OK ", False: "?? ", None: "   "}[s["supported"]]
+        print(f"{mark}{s['text']}")
+    f = res["faithfulness"]
+    print(
+        f"\nSupported cited sentences: {'n/a' if f is None else f'{f:.0%}'}"
+        f"  (generator={res['models']['generator']}, judge={res['models']['judge']})"
+    )
+    print("Sources:")
+    for src in res["sources"]:
+        print(f"  PMID {src['pmid']} ({src['year']}, {src['study_type']}) {src['title'][:90]}")
+    return 0
+
+
+def _tuned(
+    args: argparse.Namespace, index: EvidenceIndex, reranker: LLMReranker | None
+) -> dict[str, Any]:
+    path = Path(args.tuned)
+    if path.exists() and not args.tune:
+        tuned: dict[str, Any] = json.loads(path.read_text())
+        return tuned
+    dev = load_evalset(args.evalset, "dev")
+    print(f"tuning on dev ({len(dev)} reviews)")
+    tuned = ev.tune_on_dev(index, dev, reranker)
+    tuned["n_dev"] = len(dev)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(tuned, indent=1) + "\n")
+    return tuned
+
+
+def cmd_eval(args: argparse.Namespace) -> int:
+    emb = make_embedder(args.embedder)
+    index = EvidenceIndex(load_articles(args.corpus), emb, args.index_dir, log=print)
+    rerank_on = not args.no_rerank and ollama.is_available(ollama.LLM_MODEL)
+    reranker = (
+        LLMReranker(cache=ScoreCache(Path(args.index_dir) / "rerank_cache.json"))
+        if rerank_on
+        else None
+    )
+    tuned = _tuned(args, index, reranker)
+    questions = load_evalset(args.evalset, args.split)
+    rrf = int(tuned["rrf_k"])
+    configs = [
+        ev.RetrievalConfig("BM25 only (baseline)", "bm25"),
+        ev.RetrievalConfig("Vectors only (baseline)", "vector"),
+        ev.RetrievalConfig("Hybrid BM25+vectors (RRF)", "hybrid", rrf_k=rrf),
+    ]
+    if reranker is not None and "depth" in tuned:
+        configs.append(
+            ev.RetrievalConfig(
+                f"Hybrid + LLM re-rank ({ollama.LLM_MODEL})",
+                "hybrid",
+                True,
+                rrf,
+                int(tuned["depth"]),
+                float(tuned["weight"]),
+            )
+        )
+    print(
+        f"evaluating {len(questions)} {args.split} reviews, {len(index.articles)} articles, "
+        f"embedder={emb.name}"
+    )
+    results = ev.evaluate(index, questions, configs, reranker)
+    rows = [r.summary() for r in results]
+    by = {r.name: r for r in results}
+    comparisons = {}
+    best = results[-1]
+    for base in results[:2]:
+        for target in results[2:]:
+            comparisons[f"{target.name} vs {base.name}"] = {
+                m: ev.paired_bootstrap(target, base, m) for m in ("recall@10", "mrr", "ndcg@10")
+            }
+    out: dict[str, Any] = {
+        "split": args.split,
+        "n_questions": len(questions),
+        "n_articles": len(index.articles),
+        "embedder": emb.name,
+        "tuned_on_dev": tuned,
+        "retrieval": rows,
+        "paired_bootstrap": comparisons,
+    }
+    print(
+        ev.markdown_table(
+            rows, ["config", "n", "recall@10", "mrr", "ndcg@10", "recall@100", "latency_ms_mean"]
+        )
+    )
+    if args.faithfulness:
+        out["faithfulness"] = _faithfulness(args, index, questions, by, best, reranker, configs)
+        print(
+            ev.markdown_table(
+                out["faithfulness"],
+                [
+                    "config",
+                    "answers",
+                    "cited_sentences",
+                    "faithfulness",
+                    "faithfulness_lexical",
+                    "citation_coverage",
+                    "invalid_citation_rate",
+                ],
+            )
+        )
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.out).write_text(json.dumps(out, indent=1) + "\n")
+    print(f"wrote {args.out}")
+    return 0
+
+
+def _retrieve(
+    index: EvidenceIndex, cfg: ev.RetrievalConfig, reranker: LLMReranker | None, q: EvalQuestion
+) -> list[EvidenceHit]:
+    return ev.run_query(index, q, cfg, reranker, k=30)
+
+
+def _faithfulness(
+    args: argparse.Namespace,
+    index: EvidenceIndex,
+    questions: list[Any],
+    by: dict[str, Any],
+    best: Any,
+    reranker: LLMReranker | None,
+    configs: list[ev.RetrievalConfig],
+) -> list[dict[str, Any]]:
+    import random
+
+    subset = sorted(questions, key=lambda q: int(q.review_pmid))
+    random.Random(7).shuffle(subset)
+    subset = subset[: args.faithfulness]
+    use_llm = ollama.is_available(ollama.LLM_MODEL)
+    generator = LLMGenerator() if use_llm else make_generator("extractive")
+    judge = LLMSupportJudge() if use_llm else make_judge("lexical")
+    cfg_by = {c.name: c for c in configs}
+    rows = []
+    for name in (configs[0].name, best.name):
+        cfg = cfg_by[name]
+        res = ev.evaluate_faithfulness(
+            functools.partial(_retrieve, index, cfg, reranker),
+            subset,
+            generator,
+            judge,
+            f"{name} -> {generator.name}",
+        )
+        rows.append(res.summary())
+    return rows
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        if args.command == "fetch":
+            if args.quick:
+                make_collector(
+                    REPO_ROOT,
+                    quick=True,
+                    cached_only=True,
+                    max_reviews=args.max_reviews,
+                ).build()
+            else:
+                make_collector(REPO_ROOT, max_reviews=args.max_reviews).build(args.from_snapshot)
+            return 0
+        if args.command == "index":
+            emb = make_embedder(args.embedder)
+            idx = EvidenceIndex(load_articles(args.corpus), emb, args.index_dir, log=print)
+            print(f"indexed {len(idx.articles)} articles with {emb.name} in {args.index_dir}")
+            return 0
+        if args.command == "ask":
+            return cmd_ask(args)
+        return cmd_eval(args)
+    except FileNotFoundError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except (OllamaError, HttpError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 3
+
+
+__all__ = ["Settings", "build_parser", "main", "make_reranker"]

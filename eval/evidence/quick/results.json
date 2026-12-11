@@ -1,0 +1,182 @@
+{
+ "split": "test",
+ "n_questions": 25,
+ "n_articles": 11098,
+ "embedder": "ollama-nomic-embed-text",
+ "tuned_on_dev": {
+  "metric": "ndcg@10",
+  "rrf_k": 30,
+  "rrf_scores": {
+   "10": 0.21502391443871258,
+   "30": 0.2386867035281507,
+   "60": 0.23036375364355885,
+   "100": 0.23018247876449735
+  },
+  "depth": 30,
+  "weight": 0.0,
+  "rerank_scores": {
+   "depth=10,weight=0.0": 0.27876536860117546,
+   "depth=10,weight=0.5": 0.2784507219212182,
+   "depth=10,weight=1.0": 0.2785668061960262,
+   "depth=10,weight=2.0": 0.2783166783971689,
+   "depth=10,weight=4.0": 0.27023060781514013,
+   "depth=20,weight=0.0": 0.3520260389128885,
+   "depth=20,weight=0.5": 0.3511557956674478,
+   "depth=20,weight=1.0": 0.3555530456208253,
+   "depth=20,weight=2.0": 0.3495531642249899,
+   "depth=20,weight=4.0": 0.32942353376025935,
+   "depth=30,weight=0.0": 0.3815449107340021,
+   "depth=30,weight=0.5": 0.37919578638550216,
+   "depth=30,weight=1.0": 0.37691361580687294,
+   "depth=30,weight=2.0": 0.379369554002298,
+   "depth=30,weight=4.0": 0.3537956047387247
+  },
+  "n_dev": 16
+ },
+ "retrieval": [
+  {
+   "config": "BM25 only (baseline)",
+   "n": 25,
+   "recall@10": 0.085,
+   "mrr": 0.4457,
+   "ndcg@10": 0.3044,
+   "recall@100": 0.3067,
+   "latency_ms_mean": 0.5,
+   "latency_ms_p95": 0.6
+  },
+  {
+   "config": "Vectors only (baseline)",
+   "n": 25,
+   "recall@10": 0.0879,
+   "mrr": 0.5566,
+   "ndcg@10": 0.3595,
+   "recall@100": 0.3632,
+   "latency_ms_mean": 110.9,
+   "latency_ms_p95": 101.6
+  },
+  {
+   "config": "Hybrid BM25+vectors (RRF)",
+   "n": 25,
+   "recall@10": 0.0924,
+   "mrr": 0.5229,
+   "ndcg@10": 0.3612,
+   "recall@100": 0.3633,
+   "latency_ms_mean": 3.1,
+   "latency_ms_p95": 4.6
+  },
+  {
+   "config": "Hybrid + LLM re-rank (qwen3:8b)",
+   "n": 25,
+   "recall@10": 0.1378,
+   "mrr": 0.7463,
+   "ndcg@10": 0.5688,
+   "recall@100": 0.3633,
+   "latency_ms_mean": 83118.1,
+   "latency_ms_p95": 124853.2
+  }
+ ],
+ "paired_bootstrap": {
+  "Hybrid BM25+vectors (RRF) vs BM25 only (baseline)": {
+   "recall@10": {
+    "diff": 0.0073,
+    "ci_low": -0.006,
+    "ci_high": 0.0196,
+    "p_not_better": 0.1185
+   },
+   "mrr": {
+    "diff": 0.0772,
+    "ci_low": -0.0135,
+    "ci_high": 0.1694,
+    "p_not_better": 0.049
+   },
+   "ndcg@10": {
+    "diff": 0.0567,
+    "ci_low": 0.0122,
+    "ci_high": 0.1004,
+    "p_not_better": 0.0035
+   }
+  },
+  "Hybrid + LLM re-rank (qwen3:8b) vs BM25 only (baseline)": {
+   "recall@10": {
+    "diff": 0.0527,
+    "ci_low": 0.0367,
+    "ci_high": 0.0686,
+    "p_not_better": 0.0
+   },
+   "mrr": {
+    "diff": 0.3007,
+    "ci_low": 0.1517,
+    "ci_high": 0.4592,
+    "p_not_better": 0.0
+   },
+   "ndcg@10": {
+    "diff": 0.2643,
+    "ci_low": 0.1783,
+    "ci_high": 0.3605,
+    "p_not_better": 0.0
+   }
+  },
+  "Hybrid BM25+vectors (RRF) vs Vectors only (baseline)": {
+   "recall@10": {
+    "diff": 0.0045,
+    "ci_low": -0.012,
+    "ci_high": 0.0226,
+    "p_not_better": 0.3355
+   },
+   "mrr": {
+    "diff": -0.0337,
+    "ci_low": -0.1631,
+    "ci_high": 0.0815,
+    "p_not_better": 0.707
+   },
+   "ndcg@10": {
+    "diff": 0.0017,
+    "ci_low": -0.0691,
+    "ci_high": 0.0722,
+    "p_not_better": 0.5
+   }
+  },
+  "Hybrid + LLM re-rank (qwen3:8b) vs Vectors only (baseline)": {
+   "recall@10": {
+    "diff": 0.0499,
+    "ci_low": 0.0256,
+    "ci_high": 0.0757,
+    "p_not_better": 0.0
+   },
+   "mrr": {
+    "diff": 0.1897,
+    "ci_low": 0.0395,
+    "ci_high": 0.3411,
+    "p_not_better": 0.0055
+   },
+   "ndcg@10": {
+    "diff": 0.2093,
+    "ci_low": 0.1368,
+    "ci_high": 0.2801,
+    "p_not_better": 0.0
+   }
+  }
+ },
+ "faithfulness": [
+  {
+   "config": "BM25 only (baseline) -> llm-qwen3:8b",
+   "answers": 20,
+   "sentences": 100,
+   "cited_sentences": 76,
+   "faithfulness": 0.3158,
+   "faithfulness_lexical": 0.7808,
+   "citation_coverage": 0.95,
+   "invalid_citation_rate": 0.0
+  },
+  {
+   "config": "Hybrid + LLM re-rank (qwen3:8b) -> llm-qwen3:8b",
+   "answers": 20,
+   "sentences": 107,
+   "cited_sentences": 84,
+   "faithfulness": 0.4048,
+   "faithfulness_lexical": 0.8475,
+   "citation_coverage": 0.9545,
+   "invalid_citation_rate": 0.0
+  }
+ ]
+}

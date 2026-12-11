@@ -76,6 +76,7 @@ class OllamaEmbedder:
     ) -> None:
         self.model, self.base_url, self.batch_size = model, base_url, batch_size
         self.name = f"ollama-{model}"
+        self._query_cache: dict[str, Matrix] = {}
 
     def _embed(self, texts: list[str]) -> Matrix:
         out: list[list[float]] = []
@@ -100,7 +101,11 @@ class OllamaEmbedder:
 
     def embed_query(self, text: str) -> Matrix:
         """Embed a query with nomic's ``search_query:`` task prefix."""
-        return np.asarray(self._embed([f"search_query: {text}"])[0], dtype=np.float64)
+        if text not in self._query_cache:  # eval runs embed the same query per config
+            self._query_cache[text] = np.asarray(
+                self._embed([f"search_query: {text}"])[0], dtype=np.float64
+            )
+        return self._query_cache[text]
 
 
 def make_embedder(kind: str = "auto") -> Embedder:

@@ -2,11 +2,228 @@
 
 [![CI](https://github.com/simonecarduccii/coach-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/simonecarduccii/coach-rag/actions/workflows/ci.yml)
 
-Retrieval-augmented running coach: local embeddings, hybrid retrieval, re-ranking and
-cited answers over a training log, with a reproducible retrieval evaluation.
-Runs entirely on your machine (Ollama), ships with a synthetic dataset only.
+The scientific engine behind a running coach: hybrid retrieval over **public PubMed
+abstracts** on endurance training, running, recovery, HRV, training load, tapering and
+injuries, re-ranking with a local LLM, and answers whose every cited sentence is
+**checked against the abstract it cites**. Everything runs locally (Ollama), no paid APIs.
+The repository contains only the engine, the corpus *definition* and evaluation IDs; the
+abstracts, indexes and embeddings are downloaded/built by scripts and git-ignored.
 
-## Run it in one command
+> Part 2 of this README documents the earlier training-log RAG (synthetic data), still in
+> the package as `coach_rag.pipeline`.
+
+## Quick start
+
+```bash
+pip install -r requirements-dev.txt
+ollama pull nomic-embed-text && ollama pull qwen3:8b       # local models, free
+
+make evidence-quick     # end to end on the reviews already cached (fetch, index, eval vs baselines)
+make corpus             # full corpus + eval set (~1 h: Europe PMC asks for 10 s between calls)
+make evidence-eval      # test-split metrics vs BM25-only and vectors-only, + faithfulness
+python -m coach_rag.evidence ask "How long should a marathon taper be?" \
+    --athlete examples/athlete_context.json --study-type meta_analysis --study-type rct
+```
+
+## Data sources (public only)
+
+| Source | What | Terms |
+|---|---|---|
+| [NCBI PubMed E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25497/) (`esearch`, `efetch`) | PMID, title, abstract, year, journal, publication types, MeSH headings | NLM [usage guidelines](https://www.ncbi.nlm.nih.gov/books/NBK25497/#chapter2.Usage_Guidelines_and_Requiremen): ≤ 3 requests/s without API key (we wait 0.4 s; 0.12 s with `NCBI_API_KEY`), `tool=coach-rag`, `email` only if you set `NCBI_EMAIL`. Abstracts remain the publishers' copyright, so they are never committed. |
+| [Europe PMC REST API](https://europepmc.org/RestfulWebService) (`search`, `MED/{pmid}/references`) | Reference lists of systematic reviews (evaluation gold) | `www.ebi.ac.uk/robots.txt` sets `Crawl-Delay: 10` for `*`: we wait 10 s between every call. |
+
+Note on robots.txt: `eutils.ncbi.nlm.nih.gov/robots.txt` disallows crawlers; E-utilities
+is NCBI's documented programmatic API, which we use as its usage guidelines prescribe
+(rate limit, `tool`, batched POSTs), never crawling web pages.
+
+The corpus is defined by the queries in [`corpus/queries.json`](corpus/queries.json)
+(11 topics, PubMed syntax with MeSH and title/abstract fields, `hasabstract`, English,
+1990-2026). After a download, the exact PMID lists are written to
+`corpus/snapshot_pmids.json` and `eval/evidence/split.json` (IDs only, no text), so
+`make corpus-snapshot` re-downloads exactly the same records later.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Q[Question + filters<br/>year, study type] --> B[BM25<br/>inverted index]
+    Q --> V[nomic-embed-text<br/>cosine, cached .npy]
+    B --> F[Reciprocal Rank Fusion]
+    V --> F
+    F --> R[Re-rank top N<br/>qwen3:8b yes/no log-odds]
+    R --> G[Answer with PMID citations<br/>qwen3:8b, thinking off]
+    A[Athlete context dict<br/>adapter, optional keys] --> G
+    G --> C[Support check per cited sentence<br/>qwen3:8b entailment / lexical]
+    C --> O[JSON: sentences + verdicts + sources]
+```
+
+| Module (`coach_rag/evidence/`) | Responsibility |
+|---|---|
+| `pubmed.py`, `europepmc.py`, `http.py` | Rate-limited clients with retries (stdlib only) |
+| `corpus.py` | `Article` (PMID, title, abstract, year, journal, publication types, MeSH), study-type mapping, JSONL |
+| `collect.py` | Download pipeline, eval-set construction (objective extraction, gold filtering, seeded split) |
+| `search.py` | `EvidenceIndex`: BM25 + vectors, RRF, filters on year range / study type / excluded PMIDs |
+| `rerank.py` | `LLMReranker`: pointwise yes/no relevance from token log-probabilities, parallel, cached |
+| `answer.py` | Generators (LLM / extractive), citation parsing, `verify()` with `LLMSupportJudge` or `LexicalSupportJudge` |
+| `athlete.py` | Adapter for the coach's athlete dict (all keys optional) |
+| `engine.py` | `EvidenceEngine` and `ask()`: the interface for Running Coach |
+| `evaluate.py`, `cli.py` | Metrics, dev tuning, paired bootstrap, faithfulness; `python -m coach_rag.evidence` |
+
+Study types come from PubMed publication types: `meta_analysis`, `systematic_review`,
+`guideline`, `rct`, `clinical_trial`, `observational`, `case_report`, `review`, `other`.
+
+**Re-ranking.** For each of the top-N hybrid candidates, qwen3:8b (thinking off) is asked
+whether the study directly investigates the question; the score is
+`log P(yes) - log P(no)` of the first token (Ollama `logprobs`), plus
+`-w·log(first-stage rank)`. N and w are chosen on the dev split.
+
+**Citation check.** The answer must end each finding with `[PMID:…]`. Ids not in the
+retrieved context are removed; each cited sentence is then judged against the abstracts
+it cites (LLM entailment as yes/no log-odds > 0; an offline lexical judge requires the
+claim's content words and every number to appear in the abstract). Unsupported sentences
+are flagged (`supported: false`) or dropped with `drop_unsupported=True`.
+
+## Interface for Running Coach
+
+```python
+from coach_rag.evidence.engine import EvidenceEngine
+
+engine = EvidenceEngine.load()  # data/pubmed/corpus.jsonl + index/evidence/ (cached)
+result = engine.ask(
+    "Should I reduce volume this week?",
+    athlete={
+        "fitness": {"CTL": 58, "ATL": 81, "TSB": -23},  # any dict, keys optional
+        "recovery": {"level": "leggero", "reasons": ["HRV sotto baseline"]},
+    },
+    min_year=2005,
+    study_types=["meta_analysis", "systematic_review", "rct"],
+    use_hints=True,  # add search topics derived from the context
+)
+payload = result.to_dict()
+# {"answer", "sentences": [{"text", "pmids", "supported", "score"}], "faithfulness",
+#  "citations", "sources": [{"pmid", "title", "year", "study_type", "url", ...}], ...}
+```
+
+CLI equivalent: `python -m coach_rag.evidence ask "..." --athlete ctx.json --json`.
+
+The athlete context is a dict whose fields change over time, so the engine does not bind
+to them (`athlete.py`): keys are matched case-insensitively with Italian/English aliases,
+unknown keys are rendered generically into the prompt, wrong types are ignored. Fields
+it currently understands: `fitness` (CTL/ATL/TSB), `health` (HRV, resting HR, sleep with
+28-day baseline and 7-day minimum), `ramp_rate {value, date}`, `vo2max {value, date}`,
+`recovery {level: ok|leggero|recupero, reasons}`, `upcoming`, `weekly`/`load`,
+`marathons`/`goal` (race, date, target). From these it derives signals (TSB ≤ -20,
+ramp rate ≥ 6, HRV < 90% of baseline, recovery not ok, race within 28 days) used in the
+prompt and, if `use_hints`, as extra search topics. The context is never stored or logged.
+[`examples/athlete_context.json`](examples/athlete_context.json) contains invented values only.
+
+## Evaluation on held-out systematic reviews
+
+- **Questions**: on-topic systematic reviews / meta-analyses on the same topics (PubMed
+  `"systematic review"[pt] OR "meta-analysis"[pt]`, 2010-2025) whose reference list is in
+  Europe PMC. Query = the review's stated objective (OBJECTIVE/PURPOSE/AIM section, else
+  the "the aim of this review was to…" sentence, else the title).
+- **Gold**: the PubMed records the review cites that are primary studies (not reviews,
+  meta-analyses, guidelines, letters, comments), have an abstract and are not newer than
+  the review; reviews with fewer than 5 such studies are dropped. This is the standard
+  "citations as included studies" proxy: reference lists also contain background papers,
+  so absolute numbers are a lower bound.
+- **Leakage control**: every evaluation review is removed from the corpus; every query is
+  filtered to `year <= review year`, identically for all systems.
+- **Split**: review PMIDs shuffled with seed 13, 40% dev / 60% test
+  (`eval/evidence/split.json`). RRF constant, re-rank depth and weight are tuned on dev
+  only (`eval/evidence/tuned.json`); the numbers below are **test only**.
+- **Baselines**: BM25 only and nomic-embed-text vectors only. Paired bootstrap (2000
+  resamples) gives 95% CIs of the differences.
+- **Metrics**: Recall@10, MRR, nDCG@10 (binary), Recall@100 (candidate depth); citation
+  faithfulness = supported cited sentences / cited sentences (qwen3:8b judge; lexical
+  judge as a second, independent signal), citation coverage and invalid-PMID rate.
+
+### Results (test split, quick sample)
+
+First end-to-end run (`make evidence-quick`, 2026-12-11): 11,098 abstracts, 41 on-topic
+reviews (16 dev / 25 test), qwen3:8b + nomic-embed-text on an Apple-silicon Mac (16 GB).
+IDs, tuned settings and all numbers: [`eval/evidence/quick/`](eval/evidence/quick/).
+The full run (≈260 candidate reviews) is `make corpus && make evidence-eval`; its numbers
+will replace these in `eval/evidence/results.json`.
+
+| System (test, n = 25 reviews) | Recall@10 | MRR | nDCG@10 | Recall@100 |
+|---|---|---|---|---|
+| BM25 only (baseline) | 0.085 | 0.446 | 0.304 | 0.307 |
+| Vectors only, nomic-embed-text (baseline) | 0.088 | 0.557 | 0.360 | 0.363 |
+| Hybrid BM25 + vectors (RRF, k = 30) | 0.092 | 0.523 | 0.361 | 0.363 |
+| **Hybrid + qwen3:8b re-rank (top 30)** | **0.138** | **0.746** | **0.569** | 0.363 |
+
+Paired bootstrap, nDCG@10 difference [95% CI]: re-rank vs BM25 **+0.264 [0.178, 0.361]**,
+re-rank vs vectors **+0.209 [0.137, 0.280]**; hybrid vs BM25 +0.057 [0.012, 0.100],
+hybrid vs vectors +0.002 [-0.069, 0.072] (no difference).
+
+Recall@10 looks small because a review cites 52 eligible studies on average (median 43):
+even a perfect top 10 would reach ≈ 0.2-0.3. MRR and nDCG@10 are the informative metrics.
+
+Citation faithfulness, 20 test questions, 6 sources per answer, qwen3:8b writes the answer:
+
+| Context given to the generator | Cited sentences | Supported (qwen3 judge) | Supported (lexical judge) | Sentences with a citation | Invalid PMIDs |
+|---|---|---|---|---|---|
+| BM25 only (baseline) | 76 | 0.32 | 0.78 | 0.95 | 0 |
+| Hybrid + re-rank | 84 | **0.40** | **0.85** | 0.95 | 0 |
+
+What the numbers say:
+
+- **Re-ranking is where the gain is**: MRR rises from 0.45-0.56 to 0.75 (the first
+  result is an included study in most test reviews) and nDCG@10 goes from 0.30-0.36 to
+  0.57. Its cost is latency: 30 sequential-ish yes/no calls
+  (~1.5-4 s each on this shared Mac) make a query take 1-2 minutes uncached.
+- **Hybrid ≈ vectors > BM25** here: nomic-embed-text already beats BM25 on long
+  objective-style queries; fusion helps over BM25 but not over vectors on this sample.
+  The dev split chose RRF k = 30, re-rank depth 30 and mix weight 0.
+- **Better context gives more faithful answers**, but the absolute rate is low: with the
+  strict qwen3 judge only 40% of cited sentences are fully entailed by the cited abstract
+  (the model generalises, merges numbers across studies, adds durations). That is exactly
+  why the check exists: unsupported sentences come back with `supported: false`
+  (`--drop-unsupported` removes them). The lexical judge is far more lenient (0.85) and
+  cannot see negations or number swaps, so treat the two as a range.
+
+## Limitations
+
+- **Small test set so far**: 25 test reviews in the quick sample; CIs above are wide. The
+  full eval set (`make corpus`, ~1 h) is the one to quote.
+- **Gold is a proxy**: a review's reference list includes background studies and misses
+  included studies Europe PMC could not match to a PMID. Only on-topic reviews are kept
+  (≥ 10% of their gold also returned by the corpus topic queries, a rule that uses no
+  retriever); 39 of 80 cached reviews were dropped as off-topic (blood pressure, asthma...).
+- **Corpus coverage**: Recall@100 ≈ 0.36 means many cited studies are in the corpus but far
+  down the ranking, or phrased very differently from the objective; the corpus includes all
+  cited records, so this is a retrieval limit, not a coverage one.
+- **Same model judges and writes**: qwen3:8b both generates and judges faithfulness; a
+  stronger or different judge would be more credible. The lexical judge is a second signal.
+- **Latency**: LLM re-ranking and judging need a local Ollama and are slow on a 16 GB Mac,
+  especially when other tools share the server (we pin `num_ctx` to avoid model reloads,
+  and cache re-rank scores in `index/evidence/rerank_cache.json`). For daily use, lower the
+  depth (`Settings.candidates`) or skip re-ranking (`reranker="none"`).
+- **Athlete context** only shapes the prompt and (optionally) the search topics; it does
+  not change filters, and the "For this athlete" sentence is advice, never cited or checked.
+
+## Privacy
+
+- No personal or health data in the repo: the corpus is public literature, the example
+  athlete context is invented, the athlete dict passed at runtime is never persisted.
+- `data/pubmed/`, `data/pubmed-quick/`, `index/` (embeddings, LLM score caches), `runs/`
+  and `.env` are git-ignored; delete them to remove all derived data.
+- All models run in a local Ollama; nothing leaves the machine except the public
+  PubMed/Europe PMC queries.
+
+## Engineering
+
+`make check` = ruff (lint + format) + mypy strict + pytest with coverage ≥ 85% (CI on
+Python 3.10 and 3.12, no network, no Ollama: every model-backed component has an offline
+twin and all HTTP is faked in tests).
+
+---
+
+# Part 2: training-log RAG (v0.2, synthetic data)
+
+### Run it in one command
 
 ```bash
 pip install -r requirements-dev.txt && make bench     # or: python -m bench
@@ -18,7 +235,7 @@ always run; the nomic-embed-text rows run only if a local Ollama has the model, 
 they are skipped and the reason is recorded in the JSON. `make check` runs ruff, mypy
 (strict) and the tests with coverage, the same steps as CI.
 
-## Results: before and after this round of work
+### Results: before and after this round of work
 
 Headline configuration (hybrid BM25 + vectors, metadata filters, heuristic re-rank),
 34 questions, 227 documents. "Before" is commit `fae5ff9` (`bench/results_before.json`).
@@ -76,7 +293,7 @@ Sources:
   ...
 ```
 
-## Problem
+### Problem
 
 An athlete's history lives in hundreds of small, structured records: workouts, daily
 wellness (sleep, HRV, weight, ramp rate, VO2max), shoes, goals and coach notes. Questions
@@ -85,7 +302,7 @@ or *"which shoes have the most km?"* need the **right handful of records**, not 
 log, and the answer must be **traceable** to them. That is a retrieval problem first and
 a generation problem second, so this project measures retrieval explicitly.
 
-## Architecture
+### Architecture
 
 ```mermaid
 flowchart LR
@@ -100,7 +317,7 @@ flowchart LR
     D --> G[Reciprocal Rank Fusion]
     F --> G
     G --> H[Re-ranker<br/>LLM cross-encoder / heuristic]
-    H --> I[Generator<br/>qwen2.5-coder:7b / extractive]
+    H --> I[Generator<br/>qwen3:8b / extractive]
     I --> J[Answer + validated citations]
 ```
 
@@ -133,7 +350,7 @@ Design choices worth calling out:
 - **Every model-backed component has an offline twin** (hash embedder, heuristic re-ranker,
   extractive generator), so tests and CI need no Ollama.
 
-## Data: synthetic on purpose
+### Data: synthetic on purpose
 
 `data/generate.py` (fixed seed 42) writes 17 weeks (2026-08-03 to 2026-11-30) of a
 marathon build in Intervals.icu shape: 88 runs (intervals, tempo, easy, recovery, trail,
@@ -145,7 +362,7 @@ the evaluation must be reproducible by anyone, so **no real data is ever committ
 To use real data locally, export it into the same file layout and point `--data` at it;
 `data/real/` is git-ignored for exactly that.
 
-## How to run
+### How to run
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
@@ -167,10 +384,10 @@ python eval/run_eval.py --llm-rerank   # also score the LLM re-ranker (slower)
 Every component defaults to `auto`: Ollama models are used when `http://localhost:11434`
 answers (override with `OLLAMA_HOST`), otherwise the offline fallbacks. Force them with
 `--embedder hash|ollama`, `--reranker llm|heuristic|none`, `--generator llm|extractive`.
-Models: `ollama pull nomic-embed-text` and `ollama pull qwen2.5-coder:7b`
+Models: `ollama pull nomic-embed-text` and `ollama pull qwen3:8b` (default since v0.3, thinking off)
 (the LLM can be changed with `COACH_RAG_LLM`).
 
-## Evaluation
+### Evaluation
 
 `eval/questions.jsonl` holds 34 questions across 8 categories (readiness, trends, counts,
 wellness, lookups by date, shoes, goals, coach notes). Relevance labels are computed by
@@ -215,7 +432,7 @@ What the numbers say:
   A 7B code model is not a calibrated relevance judge; with this data, cheap
   domain-aware signals win.
 
-## Limitations
+### Limitations
 
 - The evaluation set is small (34 questions) and synthetic; labels follow simple rules, and
   the same rule-based parser that labels workout types also drives the filters, so the
@@ -234,7 +451,7 @@ What the numbers say:
   cites only some of the sentences it grounds (the CLI always prints the sources it used).
   Generation quality is not part of the automatic eval.
 
-## Privacy
+### Privacy
 
 - Everything runs locally: embeddings and generation go to a local Ollama server, no API
   keys, no paid services, no telemetry.
@@ -242,6 +459,6 @@ What the numbers say:
   data), `runs/`, `.env` and `*.npy` are git-ignored.
 - Embedding caches are derived from your data: delete `index/` to remove them.
 
-## License
+### License
 
 MIT, see [LICENSE](LICENSE).
