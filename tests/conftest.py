@@ -124,3 +124,87 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     skip = pytest.mark.skip(reason=f"Ollama with {ollama.EMBED_MODEL} not reachable")
     for item in marked:
         item.add_marker(skip)
+
+
+# --- evidence engine fixtures: invented abstracts with fake PMIDs (no real records) -------
+
+from coach_rag.evidence.corpus import Article  # noqa: E402
+
+FAKE_ARTICLES = [
+    Article(
+        "1000001",
+        "Effects of a two-week taper on 10-km running performance",
+        "PURPOSE: To test a taper in trained runners. METHODS: Twenty runners reduced training "
+        "volume by 50% for two weeks. RESULTS: Running performance improved by 2.5%. "
+        "CONCLUSIONS: A two-week taper with reduced volume improves 10-km performance.",
+        2015,
+        "J Fake Sport",
+        ["Randomized Controlled Trial", "Journal Article"],
+        ["Running", "Physical Endurance"],
+    ),
+    Article(
+        "1000002",
+        "Heart rate variability guided training in recreational runners",
+        "BACKGROUND: HRV may guide training. METHODS: Forty runners trained with HRV-guided "
+        "intensity. RESULTS: VO2max increased more with HRV-guided training. CONCLUSION: "
+        "HRV-guided training improves aerobic fitness in recreational runners.",
+        2019,
+        "Fake Med Sci",
+        ["Randomized Controlled Trial"],
+        ["Heart Rate", "Running"],
+    ),
+    Article(
+        "1000003",
+        "Training load and running injury risk: a cohort study",
+        "We followed 300 novice runners. A weekly load increase above 30% was associated with "
+        "more running-related injuries. Spikes in training load predict injury.",
+        2020,
+        "Fake Inj Prev",
+        ["Observational Study"],
+        ["Athletic Injuries", "Running"],
+    ),
+    Article(
+        "1000004",
+        "Sleep extension and recovery in endurance athletes",
+        "OBJECTIVE: To assess sleep extension. RESULTS: Extending sleep by 90 minutes improved "
+        "perceived recovery and sprint times. CONCLUSIONS: Sleep extension aids recovery.",
+        2012,
+        "Fake Sleep J",
+        ["Clinical Trial"],
+        ["Sleep", "Athletes"],
+    ),
+    Article(
+        "1000005",
+        "Tapering strategies for endurance athletes: a meta-analysis",
+        "OBJECTIVE: To pool taper studies. RESULTS: Tapers of 8 to 14 days with a 41-60% volume "
+        "reduction gave the largest performance gains.",
+        2007,
+        "Fake Rev",
+        ["Meta-Analysis", "Review"],
+        ["Physical Endurance"],
+    ),
+    Article(
+        "1000006",
+        "Strength training improves running economy",
+        "Heavy strength training twice weekly improved running economy by 4% in distance "
+        "runners without changing body mass.",
+        2016,
+        "Fake Strength",
+        ["Journal Article"],
+        ["Resistance Training", "Running"],
+    ),
+    Article(
+        "1000007",
+        "Comment on taper studies",
+        "This letter comments on taper research.",
+        2021,
+        "Fake Letters",
+        ["Comment"],
+        [],
+    ),
+]
+
+
+@pytest.fixture
+def articles() -> list[Article]:
+    return [Article.from_json(a.to_json()) for a in FAKE_ARTICLES]

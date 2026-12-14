@@ -81,7 +81,12 @@ def test_generate_is_deterministic_request(monkeypatch):
     monkeypatch.setattr(ollama.urllib.request, "urlopen", _fake_urlopen({"response": "7"}, sent))
     assert ollama.generate("q", model="m", max_tokens=3) == "7"
     payload = json.loads(sent[0].data)
-    assert payload["options"] == {"temperature": 0, "num_predict": 3, "seed": 0}
+    assert payload["options"] == {
+        "temperature": 0,
+        "num_predict": 3,
+        "seed": 0,
+        "num_ctx": ollama.NUM_CTX,
+    }
     assert payload["stream"] is False
 
 

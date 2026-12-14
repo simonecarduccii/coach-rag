@@ -1,0 +1,81 @@
+{
+  "about": "PubMed queries that define the public corpus (E-utilities esearch, sort=relevance). Every query gets the common filter appended. Edit here, then re-run `python -m coach_rag.evidence fetch`.",
+  "common_filter": "hasabstract[text] AND english[lang]",
+  "mindate": 1990,
+  "maxdate": 2026,
+  "queries": [
+    {
+      "id": "endurance_training",
+      "about": "Endurance training methods and adaptations in runners and endurance athletes",
+      "term": "(\"Endurance Training\"[Mesh] OR \"endurance training\"[tiab] OR \"aerobic training\"[tiab]) AND (runner*[tiab] OR running[tiab] OR \"endurance athletes\"[tiab] OR \"Running\"[Mesh])",
+      "retmax": 900
+    },
+    {
+      "id": "running_performance",
+      "about": "Determinants and training of distance-running performance",
+      "term": "(\"Running\"[Mesh] OR \"distance runners\"[tiab] OR marathon*[tiab] OR \"middle-distance\"[tiab]) AND (\"running economy\"[tiab] OR \"VO2max\"[tiab] OR \"maximal oxygen uptake\"[tiab] OR \"lactate threshold\"[tiab] OR performance[ti])",
+      "retmax": 900
+    },
+    {
+      "id": "interval_intensity",
+      "about": "Interval training and training-intensity distribution (HIIT, polarized, threshold)",
+      "term": "(\"High-Intensity Interval Training\"[Mesh] OR \"interval training\"[tiab] OR \"polarized training\"[tiab] OR \"polarised training\"[tiab] OR \"intensity distribution\"[tiab] OR \"threshold training\"[tiab]) AND (endurance[tiab] OR runner*[tiab] OR running[tiab] OR athletes[tiab])",
+      "retmax": 900
+    },
+    {
+      "id": "strength_for_runners",
+      "about": "Strength, plyometric and concurrent training for endurance runners",
+      "term": "(\"Resistance Training\"[Mesh] OR \"strength training\"[tiab] OR plyometric*[tiab] OR \"concurrent training\"[tiab]) AND (runner*[tiab] OR \"running economy\"[tiab] OR \"endurance athletes\"[tiab])",
+      "retmax": 600
+    },
+    {
+      "id": "recovery",
+      "about": "Recovery after exercise: sleep, fatigue, muscle damage, recovery modalities",
+      "term": "(recovery[ti] OR \"post-exercise recovery\"[tiab] OR \"exercise-induced muscle damage\"[tiab] OR \"delayed onset muscle soreness\"[tiab]) AND (athletes[tiab] OR runner*[tiab] OR endurance[tiab] OR \"Running\"[Mesh])",
+      "retmax": 900
+    },
+    {
+      "id": "sleep_athletes",
+      "about": "Sleep and sleep loss in athletes",
+      "term": "(\"Sleep\"[Mesh] OR sleep[ti]) AND (athletes[tiab] OR runner*[tiab] OR endurance[tiab]) AND (performance[tiab] OR recovery[tiab] OR training[tiab])",
+      "retmax": 500
+    },
+    {
+      "id": "hrv",
+      "about": "Heart-rate variability and resting heart rate to monitor training",
+      "term": "(\"heart rate variability\"[tiab] OR HRV[tiab] OR \"resting heart rate\"[tiab]) AND (training[tiab] OR athletes[tiab] OR runner*[tiab] OR endurance[tiab])",
+      "retmax": 900
+    },
+    {
+      "id": "training_load",
+      "about": "Training load, monitoring, acute:chronic workload and fatigue",
+      "term": "(\"training load\"[tiab] OR \"acute:chronic\"[tiab] OR \"acute chronic workload\"[tiab] OR \"training impulse\"[tiab] OR TRIMP[tiab] OR \"training monitoring\"[tiab] OR \"session RPE\"[tiab]) AND (athletes[tiab] OR runner*[tiab] OR endurance[tiab] OR injur*[tiab])",
+      "retmax": 900
+    },
+    {
+      "id": "tapering",
+      "about": "Tapering and peaking before competition",
+      "term": "(taper*[tiab] OR peaking[tiab]) AND (athletes[tiab] OR runner*[tiab] OR swimmers[tiab] OR cyclists[tiab] OR endurance[tiab] OR performance[tiab]) AND (training[tiab] OR exercise[tiab])",
+      "retmax": 500
+    },
+    {
+      "id": "running_injuries",
+      "about": "Running-related injuries: incidence, risk factors, prevention",
+      "term": "(runner*[tiab] OR \"Running\"[Mesh] OR running[ti]) AND (injur*[tiab] OR \"Athletic Injuries\"[Mesh] OR \"stress fracture*\"[tiab] OR tendinopathy[tiab] OR \"patellofemoral pain\"[tiab] OR \"plantar fasciitis\"[tiab])",
+      "retmax": 900
+    },
+    {
+      "id": "overreaching",
+      "about": "Overreaching, overtraining and low energy availability",
+      "term": "(overtraining[tiab] OR overreaching[tiab] OR \"relative energy deficiency\"[tiab] OR \"low energy availability\"[tiab]) AND (athletes[tiab] OR runner*[tiab] OR endurance[tiab])",
+      "retmax": 500
+    }
+  ],
+  "reviews": {
+    "about": "Candidate systematic reviews/meta-analyses for the evaluation set (never indexed). Same topics, reviews only.",
+    "term": "(\"systematic review\"[pt] OR \"meta-analysis\"[pt]) AND ((\"Endurance Training\"[Mesh] OR \"endurance training\"[tiab] OR runner*[tiab] OR running[tiab] OR marathon*[tiab] OR \"High-Intensity Interval Training\"[Mesh] OR \"interval training\"[tiab] OR \"training load\"[tiab] OR taper*[tiab] OR \"heart rate variability\"[tiab] OR overtraining[tiab] OR \"post-exercise recovery\"[tiab] OR \"exercise-induced muscle damage\"[tiab] OR \"running economy\"[tiab]) AND (athletes[tiab] OR runner*[tiab] OR endurance[tiab] OR running[tiab] OR performance[tiab]))",
+    "mindate": 2010,
+    "maxdate": 2025,
+    "retmax": 700
+  }
+}
