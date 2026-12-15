@@ -142,7 +142,9 @@ def test_question_language_and_translation():
     assert ok == ["Il taper aiuta [PMID:1000001].", "Per questo atleta: riposo."]
     # a lost citation or a wrong line count keeps the verified English text
     assert ans.translate_sentences(sents, "Italian", lambda p: "1. Aiuta.\n2. Riposo.") == sents
-    assert ans.translate_sentences(sents, "Italian", lambda p: "1. Solo una.") == sents
+    # the batch fails, then each sentence alone: the cited one loses its citation and stays
+    solo = ans.translate_sentences(sents, "Italian", lambda p: "1. Solo una.")
+    assert solo == [sents[0], "Solo una."]
     assert ans.translate_sentences(sents, "English", lambda p: 1 / 0) == sents
 
     def boom(p: str) -> str:
@@ -464,3 +466,62 @@ def test_cli_eval_coach_offline(tmp_path, articles, capsys, monkeypatch):
     data = json.loads(out.read_text())
     assert data["questions"] == 2 and data["rows"][0]["answers"] == 4
     assert "faithfulness" in capsys.readouterr().out
+
+
+def test_translation_moves_leading_citations_to_the_end():
+    out = ans.translate_sentences(
+        ["Fitness improves [PMID:1000001].", "No study [PMID:1000002]."],
+        "Italian",
+        lambda p: "1. [PMID:1000001] La fitness migliora.\n2. Nessuno studio [PMID:1000002].",
+    )
+    assert out == ["La fitness migliora [PMID:1000001].", "Nessuno studio [PMID:1000002]."]
+    assert ans._citations_last("[PMID:1] [PMID:2] Testo") == "Testo [PMID:1] [PMID:2]."
+
+
+def test_parse_decision_no_with_alternative():
+    decision, rest = ans.parse_decision("Decision: No: 40 min easy instead.\nWhy [E1].")
+    assert decision.text == "Decision: No: 40 min easy instead."
+    assert rest == "Why [E1]."
+
+
+def test_translation_retries_sentence_by_sentence():
+    sents = ["Tapers help [PMID:1000001].", "Rest helps [PMID:1000002].", "Go easy."]
+    calls: list[str] = []
+
+    def flaky(prompt: str) -> str:
+        calls.append(prompt)
+        if "3. Go easy." in prompt:  # the batch reply comes back with the wrong line count
+            return "1. Il taper aiuta [PMID:1000001]."
+        if "Tapers" in prompt:
+            return "1. Il taper aiuta [PMID:1000001]."
+        if "Rest" in prompt:
+            return "1. Il riposo aiuta."  # lost citation: this one stays English
+        return "1. Vai piano."
+
+    out = ans.translate_sentences(sents, "Italian", flaky)
+    assert out == ["Il taper aiuta [PMID:1000001].", sents[1], "Vai piano."]
+    assert len(calls) == 4
+
+
+def test_verify_puts_citations_at_the_end(articles):
+    hits = [EvidenceHit(a, 1.0) for a in articles[:2]]
+    pmid = hits[0].article.pmid
+    text, sentences = ans.verify(f"[PMID:{pmid}] Tapering helps.", hits, ans.LexicalSupportJudge())
+    assert text == f"Tapering helps [PMID:{pmid}]." and sentences[0].pmids == [pmid]
+
+
+def test_map_evidence_ids_handles_leading_ids():
+    ev_ = [
+        ans.EvidenceSentence("E1", "1000001", "a", "", 0.0),
+        ans.EvidenceSentence("E2", "1000002", "b", "", 0.0),
+    ]
+    raw = (
+        "Decision: No: rest.  \n[E1] Tapers help. [E2, E1] Rest helps.  \n"
+        "Tail [E2]. For this athlete: ok."
+    )
+    out = ans.map_evidence_ids(raw, ev_)
+    assert "Tapers help [PMID:1000001]." in out
+    assert "Rest helps [PMID:1000002, PMID:1000001]." in out
+    assert "Tail [PMID:1000002]. For this athlete: ok." in out
+    trailing = ans.map_evidence_ids("Tapers help [E1]. Rest helps [E2].", ev_)
+    assert trailing == "Tapers help [PMID:1000001]. Rest helps [PMID:1000002]."

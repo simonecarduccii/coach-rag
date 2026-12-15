@@ -189,7 +189,7 @@ def verify(
         clean = sent
         for p in invalid:  # drop hallucinated ids from the text
             clean = re.sub(rf"(?:PMID\s*:?\s*)?{p}\s*[,;]?\s*", "", clean, flags=re.IGNORECASE)
-        clean = re.sub(r"\[\s*[,;]?\s*\]", "", clean).strip()
+        clean = _citations_last(re.sub(r"\[\s*[,;]?\s*\]", "", clean).strip())
         if not pmids:
             sentences.append(CitedSentence(clean, [], None))
             kept.append(clean)
@@ -216,10 +216,11 @@ class Generator(Protocol):
 
 # form="decision": the coach answers the athlete's question first, then gives the reasons.
 DECISION_RULES = """- Start with ONE line that answers the question, then a line break:
-  "Decision: Yes." or "Decision: No." or "Decision: Yes, but reduced: <what to do instead,
-  with concrete amounts such as km, minutes or intensity, based on the athlete context>."
-  No ids on this line. Weigh the athlete's signals (fatigue, HRV, recovery, races) and the
-  evidence; when signals point to poor recovery, do not answer a plain "Yes".
+  "Decision: Yes: <what to do>." or "Decision: No: <what to do instead>." or
+  "Decision: Yes, but reduced: <how much>." After the colon give concrete amounts (km,
+  minutes, intensity, days) based on the athlete context. No ids on this line.
+  Weigh the athlete's signals (fatigue, HRV, recovery, races) and the evidence; when
+  signals point to poor recovery, do not answer a plain "Yes".
 - Then the reasons, following the rules below.
 """
 
@@ -477,24 +478,52 @@ def question_language(question: str) -> str:
     return "Italian" if len(words & _ITALIAN) >= 2 else "English"
 
 
-def translate_sentences(
+_LEADING_CITE = re.compile(r"^((?:\[[^\]]*PMID[^\]]*\]\s*)+)(.+)$")
+
+
+def _citations_last(sentence: str) -> str:
+    """Translators sometimes move ``[PMID:x]`` to the front: put it back at the end."""
+    m = _LEADING_CITE.match(sentence)
+    if not m:
+        return sentence
+    body, cites = m.group(2).strip(), m.group(1).strip()
+    end = body[-1] if body[-1] in ".!?" else ""
+    return f"{body.rstrip('.!?')} {cites}{end or '.'}"
+
+
+def _translate_batch(
     sentences: Sequence[str], language: str, complete: Callable[[str], str]
-) -> list[str]:
-    """Translate verified sentences one-to-one; on any mismatch keep the originals."""
-    if not sentences or language == "English":
-        return list(sentences)
+) -> list[str] | None:
+    """One numbered call; ``None`` if the reply does not match line for line."""
     numbered = "\n".join(f"{i}. {t}" for i, t in enumerate(sentences, 1))
     try:
         raw = complete(TRANSLATE_PROMPT.format(language=language, sentences=numbered))
     except ollama.OllamaError:
-        return list(sentences)
+        return None
     lines = [ln.strip() for ln in raw.strip().splitlines() if ln.strip()]
-    out = [re.sub(r"^\d+[.)]\s*", "", ln) for ln in lines]
+    out = [_citations_last(re.sub(r"^\d+[.)]\s*", "", ln)) for ln in lines]
     if len(out) != len(sentences) or any(
         cited_pmids(o) != cited_pmids(t) for o, t in zip(out, sentences, strict=True)
     ):
-        return list(sentences)
+        return None
     return out
+
+
+def translate_sentences(
+    sentences: Sequence[str], language: str, complete: Callable[[str], str]
+) -> list[str]:
+    """Translate verified sentences one-to-one.
+
+    A batch whose reply does not match line for line (or loses a citation) is retried one
+    sentence at a time; a sentence that still fails stays in English rather than risk a
+    changed claim.
+    """
+    if not sentences or language == "English":
+        return list(sentences)
+    batch = _translate_batch(sentences, language, complete)
+    if batch is not None:
+        return batch
+    return [(_translate_batch([t], language, complete) or [t])[0] for t in sentences]
 
 
 class GroundedGenerator:
@@ -544,9 +573,20 @@ class GroundedGenerator:
         return map_evidence_ids(raw, evidence)
 
 
+_LEADING_IDS = re.compile(
+    r"(^|(?<=[.!?]\s))(\[\s*E\d+(?:\s*[,;]\s*E\d+)*\s*\])\s+([A-Za-z][^\[\]\n]*?)([.!?])(?=\s|$)",
+    re.MULTILINE,
+)
+
+
 def map_evidence_ids(text: str, evidence: Sequence[EvidenceSentence]) -> str:
-    """Replace ``[E1, E3]`` with ``[PMID:a, PMID:b]``; unknown ids are dropped."""
+    """Replace ``[E1, E3]`` with ``[PMID:a, PMID:b]``; unknown ids are dropped.
+
+    The model sometimes writes the ids before its sentence (``[E2] Tapers help.``): they
+    are moved to the end first, so each sentence keeps its own citation.
+    """
     by_id = {e.eid: e.pmid for e in evidence}
+    text = _LEADING_IDS.sub(r"\3 \2\4", text)
 
     def repl(m: re.Match[str]) -> str:
         pmids: list[str] = []

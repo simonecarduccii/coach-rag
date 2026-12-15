@@ -23,24 +23,24 @@
     {
       "config": "free LLM, decision form",
       "answers": 24,
-      "sentences": 95,
-      "cited_sentences": 58,
-      "faithfulness": 0.3621,
+      "sentences": 98,
+      "cited_sentences": 64,
+      "faithfulness": 0.4844,
       "faithfulness_lexical": null,
-      "citation_coverage": 0.8169,
+      "citation_coverage": 0.8649,
       "invalid_citation_rate": 0.0,
       "answers_with_support": 16,
       "decisions": {
         "affaticato": {
           "yes": 1,
-          "no": 10,
-          "reduced": 1,
+          "no": 8,
+          "reduced": 3,
           "unclear": 0
         },
         "fresco": {
-          "yes": 2,
-          "no": 5,
-          "reduced": 5,
+          "yes": 3,
+          "no": 2,
+          "reduced": 7,
           "unclear": 0
         }
       },
@@ -49,24 +49,24 @@
     {
       "config": "grounded, decision form",
       "answers": 24,
-      "sentences": 89,
-      "cited_sentences": 46,
-      "faithfulness": 0.8478,
+      "sentences": 80,
+      "cited_sentences": 55,
+      "faithfulness": 0.9636,
       "faithfulness_lexical": null,
-      "citation_coverage": 0.7077,
+      "citation_coverage": 0.9821,
       "invalid_citation_rate": 0.0,
-      "answers_with_support": 19,
+      "answers_with_support": 23,
       "decisions": {
         "affaticato": {
           "yes": 1,
-          "no": 9,
-          "reduced": 2,
+          "no": 8,
+          "reduced": 3,
           "unclear": 0
         },
         "fresco": {
-          "yes": 1,
-          "no": 8,
-          "reduced": 3,
+          "yes": 4,
+          "no": 1,
+          "reduced": 7,
           "unclear": 0
         }
       },
