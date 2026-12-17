@@ -558,3 +558,21 @@ What the numbers say:
 ### License
 
 MIT, see [LICENSE](LICENSE).
+## Prova
+
+Esempio offline dichiarato: `python -m coach_rag.evidence coach --example`.
+Lo script `scripts/check_v1.sh` esegue i controlli documentali e i controlli CI.
+
+## Numeri
+
+Sull'evaluation test (76 review), nDCG@10 è 0.4663 per hybrid + re-rank e 0.253
+per BM25 only (`eval/evidence/results.json`). La fedeltà delle frasi citate è 0.9636
+su 55 frasi citate nella forma decisionale (`eval/evidence/coach_results.json`).
+
+## Limiti
+
+La correttezza delle decisioni NON è misurata: è riportata solo la fedeltà delle
+frasi citate (0.96), oltre a nDCG@10 0.466 vs 0.253 BM25. La valutazione della
+fedeltà è fatta dallo stesso modello locale e può sbagliare; gli abstract non sono
+gli articoli completi. Non sostituisce un medico: con sintomi o malattia, il consiglio
+corretto è fermarsi.
